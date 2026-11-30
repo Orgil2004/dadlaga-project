@@ -5,6 +5,8 @@ import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
+import '../api_client.dart';
+
 String tugrik(num value) =>
     '${value.toStringAsFixed(0).replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (match) => '${match[1]} ')} ₮';
 
@@ -110,11 +112,7 @@ class MapStore {
   List<StoreProduct> productsMatching(String query) {
     final words = searchWords(query);
     if (words.isEmpty) return const [];
-    return products
-        .where(
-          (p) => words.every(p.searchable.contains),
-        )
-        .toList();
+    return products.where((p) => words.every(p.searchable.contains)).toList();
   }
 }
 
@@ -176,13 +174,7 @@ List<StoreMatch> searchStores(
 class StoreRepository {
   StoreRepository({http.Client? client, String? baseUrl})
     : _client = client ?? http.Client(),
-      baseUrl = Uri.parse(
-        baseUrl ??
-            const String.fromEnvironment(
-              'MAP_API_BASE_URL',
-              defaultValue: 'http://127.0.0.1:8000/api/',
-            ),
-      );
+      baseUrl = apiBaseUrl(baseUrl);
   final http.Client _client;
   final Uri baseUrl;
 

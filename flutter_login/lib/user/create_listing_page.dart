@@ -24,7 +24,7 @@ class _CreateListingPageState extends State<CreateListingPage> {
       description = TextEditingController();
   final latitude = TextEditingController(text: '47.9185');
   final longitude = TextEditingController(text: '106.9177');
-  late String category = widget.workspace.categories.first;
+  late String category = widget.workspace.categories.firstOrNull ?? '';
   bool saving = false;
 
   List<String> get categories => widget.workspace.categories;
@@ -52,7 +52,7 @@ class _CreateListingPageState extends State<CreateListingPage> {
     setState(() => saving = true);
     await widget.workspace.addListing(
       Listing(
-        id: 'local-${DateTime.now().microsecondsSinceEpoch}',
+        id: '',
         title: title.text.trim(),
         category: category,
         price: int.parse(price.text),
@@ -65,6 +65,13 @@ class _CreateListingPageState extends State<CreateListingPage> {
       ),
     );
     if (!mounted) return;
+    if (widget.workspace.storageError != null) {
+      setState(() => saving = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(widget.workspace.storageError!)));
+      return;
+    }
     formKey.currentState!.reset();
     for (final field in [title, price, address, description]) {
       field.clear();
@@ -73,15 +80,10 @@ class _CreateListingPageState extends State<CreateListingPage> {
     longitude.text = '106.9177';
     setState(() {
       saving = false;
-      category = categories.first;
+      category = categories.firstOrNull ?? '';
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          widget.workspace.storageError ?? 'Зар энэ төхөөрөмжид нэмэгдлээ.',
-        ),
-      ),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('Зар хадгалагдлаа.')));
     widget.onCreated();
   }
 
@@ -123,6 +125,13 @@ class _CreateListingPageState extends State<CreateListingPage> {
   @override
   Widget build(BuildContext context) {
     // Admin may rename or hide categories while this page is open.
+    if (categories.isEmpty) {
+      return const EmptyState(
+        icon: Icons.category_outlined,
+        title: 'Ангилал олдсонгүй',
+        subtitle: 'Мэдээллээ шинэчлэх эсвэл админд хандаж ангилал нэмүүлнэ үү.',
+      );
+    }
     if (!categories.contains(category)) category = categories.first;
     return ListView(
       padding: const EdgeInsets.all(24),
@@ -144,7 +153,7 @@ class _CreateListingPageState extends State<CreateListingPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       const Text(
-                        'Нэмсэн зар тухайн төхөөрөмжид хадгалагдана. Бусад хэрэглэгчид хараахан харагдахгүй.',
+                        'Таны зар бусад хэрэглэгчид харагдана.',
                         style: TextStyle(color: Colors.blueGrey),
                       ),
                       const SizedBox(height: 24),

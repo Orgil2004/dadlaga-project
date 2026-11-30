@@ -9,8 +9,10 @@ from organizations.views import (
     OrganizationViewSet,
     ProductViewSet,
 )
+from community.views import ListingViewSet
 
 router = DefaultRouter()
+router.register(r'listings', ListingViewSet, basename='listing')
 
 router.register(
     r'organizations',
@@ -32,6 +34,7 @@ router.register(
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('api/', include('community.urls')),
 
     path('api/', include(router.urls)),
 

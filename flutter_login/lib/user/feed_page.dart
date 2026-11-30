@@ -273,7 +273,7 @@ class _FeedPageState extends State<FeedPage> {
               ? (query.isEmpty
                     ? '«$category» ангиллын зарууд'
                     : '«$query» хайлтын үр дүн')
-              : '${visible.length} зар · Жишээ заруудыг туршилтаар оруулсан.',
+              : '${visible.length} зар',
         ),
         if (visible.isEmpty)
           EmptyState(

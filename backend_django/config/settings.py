@@ -46,12 +46,14 @@ INSTALLED_APPS = [
 
     # Django REST Framework
     'rest_framework',
+    'rest_framework.authtoken',
 
     # CORS
     'corsheaders',
 
     # Organization API
     'organizations',
+    'community',
 ]
 
 # =====================================
@@ -108,7 +110,7 @@ WSGI_APPLICATION = 'config.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+        'NAME': os.environ.get('DATABASE_PATH', BASE_DIR / 'db.sqlite3'),
     }
 }
 
@@ -160,6 +162,10 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # =====================================
 
 REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ],
     'DEFAULT_PERMISSION_CLASSES': [
         'rest_framework.permissions.AllowAny',
     ],

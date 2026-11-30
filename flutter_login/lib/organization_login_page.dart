@@ -1,23 +1,23 @@
-
 import 'package:flutter/material.dart';
+
+import 'api_client.dart';
+import 'home_page.dart';
 
 class OrganizationLoginPage extends StatefulWidget {
   const OrganizationLoginPage({super.key});
 
   @override
-  State<OrganizationLoginPage> createState() =>
-      _OrganizationLoginPageState();
+  State<OrganizationLoginPage> createState() => _OrganizationLoginPageState();
 }
 
-class _OrganizationLoginPageState
-    extends State<OrganizationLoginPage> {
-
+class _OrganizationLoginPageState extends State<OrganizationLoginPage> {
   final _formKey = GlobalKey<FormState>();
 
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
   bool hidePassword = true;
+  bool submitting = false;
 
   @override
   void dispose() {
@@ -28,18 +28,29 @@ class _OrganizationLoginPageState
 
   void showMessage(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: Colors.indigo,
-      ),
+      SnackBar(content: Text(message), backgroundColor: Colors.indigo),
     );
   }
 
-  void login() {
-    if (_formKey.currentState!.validate()) {
-      showMessage(
-        'Байгууллагын Login одоогоор Backend-тэй холбогдоогүй байна.',
+  Future<void> login() async {
+    if (submitting || !_formKey.currentState!.validate()) return;
+    setState(() => submitting = true);
+    try {
+      await ApiClient.instance.login(
+        emailController.text,
+        passwordController.text,
+        organization: true,
       );
+      if (!mounted) return;
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const HomePage()),
+        (_) => false,
+      );
+    } catch (error) {
+      if (mounted) showMessage(error.toString());
+    } finally {
+      if (mounted) setState(() => submitting = false);
     }
   }
 
@@ -50,28 +61,18 @@ class _OrganizationLoginPageState
   }) {
     return InputDecoration(
       labelText: label,
-      prefixIcon: Icon(
-        icon,
-        color: Colors.indigo,
-      ),
+      prefixIcon: Icon(icon, color: Colors.indigo),
       suffixIcon: suffix,
       filled: true,
       fillColor: const Color(0xFFF5F7FC),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(14),
-      ),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Color(0xFFDDE3EF),
-        ),
+        borderSide: const BorderSide(color: Color(0xFFDDE3EF)),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Colors.indigo,
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: Colors.indigo, width: 2),
       ),
     );
   }
@@ -83,7 +84,6 @@ class _OrganizationLoginPageState
 
       body: Stack(
         children: [
-
           // BACKGROUND GRADIENT
           Positioned.fill(
             child: Container(
@@ -109,7 +109,6 @@ class _OrganizationLoginPageState
                   fit: BoxFit.scaleDown,
                   child: Stack(
                     children: [
-
                       // СҮҮДЭР
                       Transform.translate(
                         offset: const Offset(9, 11),
@@ -168,25 +167,19 @@ class _OrganizationLoginPageState
                 padding: const EdgeInsets.all(20),
 
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: 440,
-                  ),
+                  constraints: const BoxConstraints(maxWidth: 440),
 
                   child: Container(
                     padding: const EdgeInsets.all(28),
 
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(
-                        alpha: 0.90,
-                      ),
+                      color: Colors.white.withValues(alpha: 0.90),
 
                       borderRadius: BorderRadius.circular(25),
 
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withValues(
-                            alpha: 0.25,
-                          ),
+                          color: Colors.black.withValues(alpha: 0.25),
                           blurRadius: 30,
                         ),
                       ],
@@ -199,7 +192,6 @@ class _OrganizationLoginPageState
                         mainAxisSize: MainAxisSize.min,
 
                         children: [
-
                           // БАЙГУУЛЛАГЫН ICON
                           const Icon(
                             Icons.business_rounded,
@@ -227,9 +219,7 @@ class _OrganizationLoginPageState
                             'Хаана Вэ? платформд тавтай морил!',
                             textAlign: TextAlign.center,
 
-                            style: TextStyle(
-                              color: Colors.black54,
-                            ),
+                            style: TextStyle(color: Colors.black54),
                           ),
 
                           const SizedBox(height: 30),
@@ -238,28 +228,16 @@ class _OrganizationLoginPageState
                           TextFormField(
                             controller: emailController,
 
-                            keyboardType:
-                                TextInputType.emailAddress,
+                            keyboardType: TextInputType.emailAddress,
 
                             decoration: inputDecoration(
-                              'Байгууллагын имэйл',
+                              'Байгууллагын имэйл / хэрэглэгчийн нэр',
                               Icons.email_outlined,
                             ),
 
                             validator: (value) {
-                              if (value == null ||
-                                  value.trim().isEmpty) {
-                                return 'Имэйлээ оруулна уу';
-                              }
-
-                              final regex = RegExp(
-                                r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                              );
-
-                              if (!regex.hasMatch(
-                                value.trim(),
-                              )) {
-                                return 'Имэйл буруу байна';
+                              if (value == null || value.trim().isEmpty) {
+                                return 'Имэйл эсвэл хэрэглэгчийн нэрээ оруулна уу';
                               }
 
                               return null;
@@ -295,8 +273,7 @@ class _OrganizationLoginPageState
                             ),
 
                             validator: (value) {
-                              if (value == null ||
-                                  value.isEmpty) {
+                              if (value == null || value.isEmpty) {
                                 return 'Нууц үгээ оруулна уу';
                               }
 
@@ -321,9 +298,7 @@ class _OrganizationLoginPageState
                                 );
                               },
 
-                              child: const Text(
-                                'Нууц үг мартсан уу?',
-                              ),
+                              child: const Text('Нууц үг мартсан уу?'),
                             ),
                           ),
 
@@ -335,17 +310,13 @@ class _OrganizationLoginPageState
                             height: 52,
 
                             child: ElevatedButton.icon(
-                              onPressed: login,
+                              onPressed: submitting ? null : login,
 
-                              icon: const Icon(
-                                Icons.login,
-                              ),
+                              icon: const Icon(Icons.login),
 
                               label: const Text(
                                 'БАЙГУУЛЛАГААР НЭВТРЭХ',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
+                                style: TextStyle(fontWeight: FontWeight.bold),
                               ),
 
                               style: ElevatedButton.styleFrom(
@@ -353,8 +324,7 @@ class _OrganizationLoginPageState
                                 foregroundColor: Colors.white,
 
                                 shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(14),
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
                               ),
                             ),
@@ -366,9 +336,7 @@ class _OrganizationLoginPageState
 
                           const SizedBox(height: 15),
 
-                          const Text(
-                            'Танай байгууллага бүртгэлгүй юу?',
-                          ),
+                          const Text('Танай байгууллага бүртгэлгүй юу?'),
 
                           const SizedBox(height: 10),
 
@@ -381,13 +349,9 @@ class _OrganizationLoginPageState
                               );
                             },
 
-                            icon: const Icon(
-                              Icons.add_business,
-                            ),
+                            icon: const Icon(Icons.add_business),
 
-                            label: const Text(
-                              'Байгууллага бүртгүүлэх',
-                            ),
+                            label: const Text('Байгууллага бүртгүүлэх'),
                           ),
 
                           const SizedBox(height: 15),
@@ -398,13 +362,9 @@ class _OrganizationLoginPageState
                               Navigator.pop(context);
                             },
 
-                            icon: const Icon(
-                              Icons.arrow_back,
-                            ),
+                            icon: const Icon(Icons.arrow_back),
 
-                            label: const Text(
-                              'Хэрэглэгчийн Login руу буцах',
-                            ),
+                            label: const Text('Хэрэглэгчийн Login руу буцах'),
                           ),
                         ],
                       ),

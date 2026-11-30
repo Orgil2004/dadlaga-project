@@ -44,9 +44,8 @@ class PageHeading extends StatelessWidget {
       children: [
         Text(
           title,
-          style: Theme.of(
-            context,
-          ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(context).textTheme.headlineSmall
+              ?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
         Text(subtitle, style: const TextStyle(color: Colors.blueGrey)),
@@ -130,7 +129,7 @@ class ListingCard extends StatelessWidget {
                     top: 8,
                     left: 12,
                     child: Chip(
-                      label: Text(listing.isMine ? 'Миний зар' : 'Жишээ зар'),
+                      label: Text(listing.isMine ? 'Миний зар' : 'Зар'),
                     ),
                   ),
                   Positioned(

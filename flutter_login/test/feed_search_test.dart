@@ -1,3 +1,5 @@
+import 'support/fake_backend.dart';
+
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -10,18 +12,19 @@ import 'package:flutter_login/user/feed_page.dart';
 import 'package:flutter_login/user/store_catalog.dart';
 import 'package:flutter_login/user/workspace.dart';
 
-Map<String, dynamic> shop(int id, String name, String category, String item) => {
-  'id': id,
-  'name': name,
-  'category': category,
-  'category_icon': 'checkroom',
-  'address': 'Сүхбаатар дүүрэг',
-  'latitude': 47.92,
-  'longitude': 106.91,
-  'products': [
-    {'id': id * 10, 'name': item, 'price': '129000', 'in_stock': true},
-  ],
-};
+Map<String, dynamic> shop(int id, String name, String category, String item) =>
+    {
+      'id': id,
+      'name': name,
+      'category': category,
+      'category_icon': 'checkroom',
+      'address': 'Сүхбаатар дүүрэг',
+      'latitude': 47.92,
+      'longitude': 106.91,
+      'products': [
+        {'id': id * 10, 'name': item, 'price': '129000', 'in_stock': true},
+      ],
+    };
 
 StoreRepository fakeApi() => StoreRepository(
   client: MockClient((request) async {
@@ -99,9 +102,12 @@ void main() {
   ) async {
     await phone(tester);
     final api = fakeApi();
-    final workspace = UserWorkspace(account: 't', persist: false);
+    final workspace = UserWorkspace(account: 't', persist: false)
+      ..listings.add(sampleListing);
     await tester.pumpWidget(
-      MaterialApp(home: HomePage(workspace: workspace, repository: api)),
+      MaterialApp(
+        home: HomePage(workspace: workspace, repository: api),
+      ),
     );
     await tester.pumpAndSettle();
     expect(workspace.categories, ['Хувцас', 'Гоо сайхан']);
@@ -126,9 +132,12 @@ void main() {
   testWidgets('An ad cannot be posted without a price', (tester) async {
     await phone(tester);
     final api = fakeApi();
-    final workspace = UserWorkspace(account: 't', persist: false);
+    final workspace = UserWorkspace(account: 't', persist: false)
+      ..listings.add(sampleListing);
     await tester.pumpWidget(
-      MaterialApp(home: HomePage(workspace: workspace, repository: api)),
+      MaterialApp(
+        home: HomePage(workspace: workspace, repository: api),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byType(NavigationDestination).at(3));

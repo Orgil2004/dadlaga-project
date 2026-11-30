@@ -2,7 +2,8 @@
 
 Map frontend source lives in `flutter_login/lib/user/map_page.dart`,
 `store_catalog.dart` and `store_detail_page.dart`. Existing login, feed,
-saved ads, messaging and profile use their existing local data.
+saved ads, messaging and profile now use the authenticated Django community API.
+See [the frontend README](../flutter_login/README.md) for account setup and startup.
 
 From `backend_django` in PowerShell:
 

@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+
+import 'api_client.dart';
 
 import 'user/create_listing_page.dart';
 import 'user/feed_page.dart';
@@ -43,6 +47,8 @@ class _HomePageState extends State<HomePage> {
   Listing? mapFocus;
   String? chatFocus;
   final visited = <int>{0};
+  Timer? syncTimer;
+  bool loggingOut = false;
 
   @override
   void initState() {
@@ -52,6 +58,12 @@ class _HomePageState extends State<HomePage> {
     workspace.addListener(refresh);
     load();
     loadCategories();
+    if (widget.workspace == null) {
+      syncTimer = Timer.periodic(
+        const Duration(seconds: 10),
+        (_) => workspace.load(),
+      );
+    }
   }
 
   Future<void> load() async {
@@ -78,6 +90,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    syncTimer?.cancel();
     workspace.removeListener(refresh);
     if (widget.workspace == null) workspace.dispose();
     if (widget.repository == null) repository.dispose();
@@ -88,8 +101,23 @@ class _HomePageState extends State<HomePage> {
     selected = index;
     visited.add(index);
   });
-  void logout() =>
-      Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+  Future<void> logout() async {
+    if (loggingOut) return;
+    loggingOut = true;
+    try {
+      await ApiClient.instance.logout();
+      if (mounted) {
+        Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
+      }
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    } finally {
+      loggingOut = false;
+    }
+  }
 
   void openListing(Listing ad) {
     showModalBottomSheet<void>(
@@ -155,10 +183,13 @@ class _HomePageState extends State<HomePage> {
                     ),
                     if (!ad.isMine)
                       OutlinedButton.icon(
-                        onPressed: () {
-                          workspace.startChat(ad);
+                        onPressed: () async {
+                          final id = await workspace.startChat(ad);
+                          if (!mounted || !sheetContext.mounted || id == null) {
+                            return;
+                          }
                           Navigator.pop(sheetContext);
-                          setState(() => chatFocus = ad.id);
+                          setState(() => chatFocus = id);
                           navigate(4);
                         },
                         icon: const Icon(Icons.chat_outlined),
@@ -189,7 +220,7 @@ class _HomePageState extends State<HomePage> {
     ),
     2 => SavedPage(workspace: workspace, onOpen: openListing),
     3 => CreateListingPage(workspace: workspace, onCreated: () => navigate(0)),
-    4 => MessagesPage(workspace: workspace, listingId: chatFocus),
+    4 => MessagesPage(workspace: workspace, conversationId: chatFocus),
     _ => ProfilePage(
       workspace: workspace,
       onLogout: logout,
@@ -231,6 +262,14 @@ class _HomePageState extends State<HomePage> {
           backgroundColor: Colors.white,
           foregroundColor: const Color(0xFF243A80),
           actions: [
+            IconButton(
+              tooltip: 'Мэдээлэл шинэчлэх',
+              onPressed: () async {
+                await workspace.load();
+                await loadCategories();
+              },
+              icon: const Icon(Icons.refresh),
+            ),
             if (wide)
               Center(child: Text('Хэрэглэгчийн хэсэг · ${workspace.name}')),
             IconButton(
@@ -268,6 +307,17 @@ class _HomePageState extends State<HomePage> {
                             MaterialBanner(
                               content: Text(workspace.storageError!),
                               actions: [
+                                if (!ApiClient.instance.authenticated &&
+                                    widget.workspace == null)
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.pushNamedAndRemoveUntil(
+                                          context,
+                                          '/',
+                                          (_) => false,
+                                        ),
+                                    child: const Text('Дахин нэвтрэх'),
+                                  ),
                                 TextButton(
                                   onPressed: () => setState(
                                     () => workspace.storageError = null,
