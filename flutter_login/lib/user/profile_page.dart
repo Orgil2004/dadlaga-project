@@ -172,7 +172,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ),
       const SizedBox(height: 24),
-      const PageHeading('Миний зарууд', 'Энэ төхөөрөмжөөс нэмсэн зарууд.'),
+      const PageHeading('Миний зарууд', 'Таны бүртгэлээр нэмсэн зарууд.'),
       if (widget.workspace.myListings.isEmpty)
         const EmptyState(
           icon: Icons.post_add,

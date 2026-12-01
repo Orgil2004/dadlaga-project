@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-import 'user_data.dart';
+import 'api_client.dart';
 
 class SignUpPage extends StatefulWidget {
   const SignUpPage({super.key});
@@ -29,6 +29,7 @@ class _SignUpPageState extends State<SignUpPage> {
   int currentImage = 0;
   bool hidePassword = true;
   bool hideConfirmPassword = true;
+  bool submitting = false;
 
   Timer? timer;
 
@@ -89,17 +90,30 @@ class _SignUpPageState extends State<SignUpPage> {
   }
 
   // Бүртгэл үүсгэх
-  void register() {
-    if (!_formKey.currentState!.validate()) {
-      return;
+  Future<void> register() async {
+    if (submitting || !_formKey.currentState!.validate()) return;
+    setState(() => submitting = true);
+    try {
+      await ApiClient.instance.register(
+        nameController.text,
+        emailController.text,
+        passwordController.text,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Бүртгэл үүслээ. Шинэ бүртгэлээрээ нэвтэрнэ үү.'),
+        ),
+      );
+      Navigator.pop(context, true);
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => submitting = false);
     }
-
-    UserData.name = nameController.text.trim();
-    UserData.email = emailController.text.trim();
-    UserData.password = passwordController.text;
-
-    // Амжилттай бүртгүүлээд Login руу буцна
-    Navigator.pop(context, true);
   }
 
   @override
@@ -255,8 +269,8 @@ class _SignUpPageState extends State<SignUpPage> {
                                     return 'Password оруулна уу';
                                   }
 
-                                  if (value.length < 6) {
-                                    return 'Хамгийн багадаа 6 тэмдэгт';
+                                  if (value.length < 8) {
+                                    return 'Хамгийн багадаа 8 тэмдэгт';
                                   }
 
                                   return null;
@@ -308,7 +322,7 @@ class _SignUpPageState extends State<SignUpPage> {
                                 width: double.infinity,
                                 height: 52,
                                 child: ElevatedButton(
-                                  onPressed: register,
+                                  onPressed: submitting ? null : register,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.white,
                                     foregroundColor: Colors.indigo,

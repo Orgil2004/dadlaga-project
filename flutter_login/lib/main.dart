@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'dart:ui';
 
@@ -7,9 +6,12 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
 import 'home_page.dart';
 import 'signup_page.dart';
-import 'user_data.dart';
 import 'organization_login_page.dart';
-void main() {
+import 'api_client.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await ApiClient.instance.restoreSession();
   runApp(const MyApp());
 }
 
@@ -21,13 +23,12 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'ХаанаВэ?',
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: Colors.indigo,
-      ),
+      theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.indigo),
       initialRoute: '/',
       routes: {
-        '/': (context) => const LoginPage(),
+        '/': (context) => ApiClient.instance.authenticated
+            ? const HomePage()
+            : const LoginPage(),
       },
     );
   }
@@ -54,23 +55,20 @@ class _LoginPageState extends State<LoginPage> {
 
   int currentImage = 0;
   bool hidePassword = true;
+  bool submitting = false;
   Timer? timer;
 
   @override
   void initState() {
     super.initState();
 
-    timer = Timer.periodic(
-      const Duration(seconds: 5),
-      (_) {
-        if (mounted) {
-          setState(() {
-            currentImage =
-                (currentImage + 1) % backgrounds.length;
-          });
-        }
-      },
-    );
+    timer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (mounted) {
+        setState(() {
+          currentImage = (currentImage + 1) % backgrounds.length;
+        });
+      }
+    });
   }
 
   @override
@@ -82,28 +80,28 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   // Login шалгах
-  void login() {
-    if (_formKey.currentState!.validate()) {
-      final email = emailController.text.trim();
-      final password = passwordController.text;
-
-      if (email == UserData.email &&
-          password == UserData.password) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const HomePage(),
-          ),
-        );
-      } else {
-        showMessage('Email эсвэл Password буруу байна!');
-      }
+  Future<void> login() async {
+    if (submitting || !_formKey.currentState!.validate()) return;
+    setState(() => submitting = true);
+    try {
+      await ApiClient.instance.login(
+        emailController.text,
+        passwordController.text,
+      );
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomePage()),
+      );
+    } catch (error) {
+      if (mounted) showMessage(error.toString());
+    } finally {
+      if (mounted) setState(() => submitting = false);
     }
   }
 
@@ -125,36 +123,22 @@ class _LoginPageState extends State<LoginPage> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Colors.white,
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: Colors.white, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Colors.orangeAccent,
-        ),
+        borderSide: const BorderSide(color: Colors.orangeAccent),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: Colors.orangeAccent,
-          width: 2,
-        ),
+        borderSide: const BorderSide(color: Colors.orangeAccent, width: 2),
       ),
-      errorStyle: const TextStyle(
-        color: Colors.orangeAccent,
-      ),
+      errorStyle: const TextStyle(color: Colors.orangeAccent),
     );
   }
 
   // Font Awesome social login товч
-  Widget socialButton(
-    String name,
-    FaIconData icon,
-    Color color,
-  ) {
+  Widget socialButton(String name, FaIconData icon, Color color) {
     return Expanded(
       child: OutlinedButton(
         onPressed: () {
@@ -162,18 +146,13 @@ class _LoginPageState extends State<LoginPage> {
         },
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          backgroundColor:
-              Colors.white.withValues(alpha: 0.15),
+          backgroundColor: Colors.white.withValues(alpha: 0.15),
           side: const BorderSide(color: Colors.white54),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
         ),
-        child: FaIcon(
-          icon,
-          size: 27,
-          color: color,
-        ),
+        child: FaIcon(icon, size: 27, color: color),
       ),
     );
   }
@@ -191,9 +170,7 @@ class _LoginPageState extends State<LoginPage> {
                 key: ValueKey(currentImage),
                 decoration: BoxDecoration(
                   image: DecorationImage(
-                    image: AssetImage(
-                      backgrounds[currentImage],
-                    ),
+                    image: AssetImage(backgrounds[currentImage]),
                     fit: BoxFit.cover,
                   ),
                 ),
@@ -203,9 +180,7 @@ class _LoginPageState extends State<LoginPage> {
 
           // Background харанхуй давхарга
           Positioned.fill(
-            child: ColoredBox(
-              color: Colors.black.withValues(alpha: 0.30),
-            ),
+            child: ColoredBox(color: Colors.black.withValues(alpha: 0.30)),
           ),
 
           SafeArea(
@@ -213,28 +188,18 @@ class _LoginPageState extends State<LoginPage> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(20),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: 440,
-                  ),
+                  constraints: const BoxConstraints(maxWidth: 440),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(28),
                     child: BackdropFilter(
-                      filter: ImageFilter.blur(
-                        sigmaX: 18,
-                        sigmaY: 18,
-                      ),
+                      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                       child: Container(
                         padding: const EdgeInsets.all(28),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(
-                            alpha: 0.12,
-                          ),
-                          borderRadius:
-                              BorderRadius.circular(28),
+                          color: Colors.white.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(28),
                           border: Border.all(
-                            color: Colors.white.withValues(
-                              alpha: 0.35,
-                            ),
+                            color: Colors.white.withValues(alpha: 0.35),
                           ),
                         ),
                         child: Form(
@@ -274,18 +239,14 @@ class _LoginPageState extends State<LoginPage> {
                               // Email
                               TextFormField(
                                 controller: emailController,
-                                keyboardType:
-                                    TextInputType.emailAddress,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                ),
+                                keyboardType: TextInputType.emailAddress,
+                                style: const TextStyle(color: Colors.white),
                                 decoration: fieldDecoration(
                                   'Email',
                                   Icons.email_outlined,
                                 ),
                                 validator: (value) {
-                                  if (value == null ||
-                                      value.trim().isEmpty) {
+                                  if (value == null || value.trim().isEmpty) {
                                     return 'Email оруулна уу';
                                   }
 
@@ -293,9 +254,7 @@ class _LoginPageState extends State<LoginPage> {
                                     r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
                                   );
 
-                                  if (!regex.hasMatch(
-                                    value.trim(),
-                                  )) {
+                                  if (!regex.hasMatch(value.trim())) {
                                     return 'Email буруу байна';
                                   }
 
@@ -309,9 +268,7 @@ class _LoginPageState extends State<LoginPage> {
                               TextFormField(
                                 controller: passwordController,
                                 obscureText: hidePassword,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                ),
+                                style: const TextStyle(color: Colors.white),
                                 decoration: fieldDecoration(
                                   'Password',
                                   Icons.lock_outline,
@@ -330,8 +287,7 @@ class _LoginPageState extends State<LoginPage> {
                                   ),
                                 ),
                                 validator: (value) {
-                                  if (value == null ||
-                                      value.isEmpty) {
+                                  if (value == null || value.isEmpty) {
                                     return 'Password оруулна уу';
                                   }
 
@@ -355,9 +311,7 @@ class _LoginPageState extends State<LoginPage> {
                                   },
                                   child: const Text(
                                     'Forgot Password?',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                    ),
+                                    style: TextStyle(color: Colors.white),
                                   ),
                                 ),
                               ),
@@ -369,13 +323,12 @@ class _LoginPageState extends State<LoginPage> {
                                 width: double.infinity,
                                 height: 52,
                                 child: ElevatedButton(
-                                  onPressed: login,
+                                  onPressed: submitting ? null : login,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.white,
                                     foregroundColor: Colors.indigo,
                                     shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                          BorderRadius.circular(14),
+                                      borderRadius: BorderRadius.circular(14),
                                     ),
                                   ),
                                   child: const Text(
@@ -393,9 +346,7 @@ class _LoginPageState extends State<LoginPage> {
                               const Row(
                                 children: [
                                   Expanded(
-                                    child: Divider(
-                                      color: Colors.white54,
-                                    ),
+                                    child: Divider(color: Colors.white54),
                                   ),
                                   Padding(
                                     padding: EdgeInsets.symmetric(
@@ -410,9 +361,7 @@ class _LoginPageState extends State<LoginPage> {
                                     ),
                                   ),
                                   Expanded(
-                                    child: Divider(
-                                      color: Colors.white54,
-                                    ),
+                                    child: Divider(color: Colors.white54),
                                   ),
                                 ],
                               ),
@@ -444,18 +393,14 @@ class _LoginPageState extends State<LoginPage> {
 
                               const SizedBox(height: 20),
 
-                              
                               // Sign Up
                               Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.center,
+                                mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   const Flexible(
                                     child: Text(
                                       "Don't have an account?",
-                                      style: TextStyle(
-                                        color: Colors.white70,
-                                      ),
+                                      style: TextStyle(color: Colors.white70),
                                     ),
                                   ),
                                   TextButton(
@@ -482,9 +427,7 @@ class _LoginPageState extends State<LoginPage> {
                               // БАЙГУУЛЛАГААР НЭВТРЭХ
                               const SizedBox(height: 20),
 
-                              const Divider(
-                                color: Colors.white54,
-                              ),
+                              const Divider(color: Colors.white54),
 
                               const SizedBox(height: 15),
 
@@ -519,8 +462,7 @@ class _LoginPageState extends State<LoginPage> {
                                       width: 1.5,
                                     ),
                                     shape: RoundedRectangleBorder(
-                                      borderRadius:
-                                          BorderRadius.circular(14),
+                                      borderRadius: BorderRadius.circular(14),
                                     ),
                                   ),
                                 ),
@@ -540,4 +482,3 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 }
-

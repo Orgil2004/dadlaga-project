@@ -8,6 +8,9 @@ import 'package:flutter_login/home_page.dart';
 import 'package:flutter_login/main.dart';
 import 'package:flutter_login/user/workspace.dart';
 import 'package:flutter_login/user_data.dart';
+import 'package:flutter_login/api_client.dart';
+
+import 'support/fake_backend.dart';
 
 Future<void> navigate(WidgetTester tester, int index) async {
   final rail = find.byType(NavigationRail);
@@ -42,7 +45,7 @@ void main() {
         InMemorySharedPreferencesAsync.empty();
     UserData.name = 'Demo User';
     UserData.email = 'user@gmail.com';
-    UserData.password = '123456';
+    ApiClient.instance = FakeBackend().client();
   });
 
   testWidgets('Login opens user area; desktop has all six destinations', (
@@ -54,7 +57,10 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MyApp());
     await tester.enterText(find.byType(TextFormField).at(0), 'user@gmail.com');
-    await tester.enterText(find.byType(TextFormField).at(1), '123456');
+    await tester.enterText(
+      find.byType(TextFormField).at(1),
+      'Strong-pass-451!',
+    );
     await tester.ensureVisible(find.text('LOGIN'));
     await tester.tap(find.text('LOGIN'));
     await tester.pumpAndSettle();
@@ -76,7 +82,11 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final workspace = UserWorkspace(account: UserData.email, persist: false);
+    final workspace = UserWorkspace(
+      account: UserData.email,
+      api: ApiClient.instance,
+    );
+    await workspace.load();
     await tester.pumpWidget(MaterialApp(home: HomePage(workspace: workspace)));
     await tester.pumpAndSettle();
     expect(find.byType(NavigationBar), findsOneWidget);
@@ -102,17 +112,21 @@ void main() {
   testWidgets('New listing validates input and appears in feed and profile', (
     tester,
   ) async {
-    final workspace = UserWorkspace(account: UserData.email, persist: false);
+    final workspace = UserWorkspace(
+      account: UserData.email,
+      api: ApiClient.instance,
+    );
+    await workspace.load();
     await tester.pumpWidget(MaterialApp(home: HomePage(workspace: workspace)));
     await navigate(tester, 3);
-    final submit = find.widgetWithText(FilledButton, 'Зар нэмэх');
+    final submit = find.byKey(const ValueKey('listing-submit'));
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(workspace.myListings, isEmpty);
     await enterField(tester, 'Зарын гарчиг', 'Туршилтын утас');
-    await enterField(tester, 'Үнэ', '350000');
+    await enterField(tester, 'Үнэ *', '350000');
     await enterField(tester, 'Байршил / хаяг', 'Хан-Уул дүүрэг');
     await enterField(
       tester,
@@ -132,7 +146,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(workspace.myListings.single.title, 'Туршилтын утас');
     await tester.enterText(
-      find.widgetWithText(TextField, 'Зар хайх'),
+      find.widgetWithText(TextField, 'Зар, дэлгүүр хайх'),
       'Туршилтын утас',
     );
     await tester.pumpAndSettle();
@@ -140,7 +154,7 @@ void main() {
     await navigate(tester, 5);
     expect(find.text('Миний зар: 1'), findsOneWidget);
     await enterField(tester, 'Нэр', 'Бат');
-    final save = find.widgetWithText(FilledButton, 'Профайл хадгалах');
+    final save = find.text('Профайл хадгалах');
     await tester.ensureVisible(save);
     await tester.pumpAndSettle();
     await tester.tap(save);
@@ -151,10 +165,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Listing opens local conversation; message survives navigation', (
+  testWidgets('Listing sends a server message and survives navigation', (
     tester,
   ) async {
-    final workspace = UserWorkspace(account: UserData.email, persist: false);
+    final workspace = UserWorkspace(
+      account: UserData.email,
+      api: ApiClient.instance,
+    );
+    await workspace.load();
     await tester.pumpWidget(MaterialApp(home: HomePage(workspace: workspace)));
     await tester.pumpAndSettle();
     final ad = find.text('MacBook Air M2');
@@ -172,12 +190,15 @@ void main() {
       find.widgetWithText(TextField, 'Мессеж бичих…'),
       'Сайн байна уу?',
     );
-    await tester.tap(find.byTooltip('Мессежийг төхөөрөмжид хадгалах'));
+    await tester.tap(find.byTooltip('Мессеж илгээх'));
     await tester.pumpAndSettle();
     await navigate(tester, 0);
     await navigate(tester, 4);
     expect(find.text('Сайн байна уу?'), findsOneWidget);
-    expect(workspace.messages['demo-1'], ['Сайн байна уу?']);
+    expect(
+      workspace.conversations.single.messages.single.text,
+      'Сайн байна уу?',
+    );
     expect(tester.takeException(), isNull);
   });
 }

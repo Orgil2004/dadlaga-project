@@ -1,0 +1,4 @@
+# Local database backups and runtime logs
+.local/
+__pycache__/
+*.pyc

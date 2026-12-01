@@ -1,8 +1,6 @@
-import 'dart:convert';
-
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../api_client.dart';
 import '../user_data.dart';
 
 const listingCategories = [
@@ -49,7 +47,7 @@ class Listing {
   };
 
   factory Listing.fromJson(Map<String, dynamic> json) => Listing(
-    id: json['id'] as String,
+    id: json['id'].toString(),
     title: json['title'] as String,
     category: json['category'] as String,
     price: json['price'] as int,
@@ -58,124 +56,126 @@ class Listing {
     owner: json['owner'] as String,
     latitude: (json['latitude'] as num).toDouble(),
     longitude: (json['longitude'] as num).toDouble(),
-    isMine: true,
+    isMine: json['isMine'] as bool? ?? false,
   );
 }
 
-const demoListings = [
-  Listing(
-    id: 'demo-1',
-    title: 'MacBook Air M2',
-    category: 'Электрон бараа',
-    price: 2400000,
-    address: 'Сүхбаатар дүүрэг, 1-р хороо',
-    description: '8GB RAM, 256GB SSD. Цэнэглэгчийн хамт, цэвэрхэн хэрэглэсэн. Энэ нь жишээ зар юм.',
-    owner: 'Техно дэлгүүр',
-    latitude: 47.9185,
-    longitude: 106.9177,
-  ),
-  Listing(
-    id: 'demo-2',
-    title: 'Модон ажлын ширээ',
-    category: 'Гэр ахуй',
-    price: 180000,
-    address: 'Баянгол дүүрэг, 3-р хороо',
-    description: '120 × 60 см хэмжээтэй ажлын ширээ. Энэ нь жишээ зар юм.',
-    owner: 'Гэр тохижилт',
-    latitude: 47.9105,
-    longitude: 106.8860,
-  ),
-  Listing(
-    id: 'demo-3',
-    title: 'Намрын хүрэм',
-    category: 'Хувцас',
-    price: 85000,
-    address: 'Чингэлтэй дүүрэг, 4-р хороо',
-    description: 'M размер, шинэ хүрэм. Энэ нь жишээ зар юм.',
-    owner: 'Urban хувцас',
-    latitude: 47.9250,
-    longitude: 106.9090,
-  ),
-  Listing(
-    id: 'demo-4',
-    title: 'Дугуй засварын үйлчилгээ',
-    category: 'Үйлчилгээ',
-    price: 25000,
-    address: 'Баянзүрх дүүрэг, 6-р хороо',
-    description: 'Унадаг дугуйн тохиргоо, засвар. Энэ нь жишээ зар юм.',
-    owner: 'Дугуй засвар',
-    latitude: 47.9180,
-    longitude: 106.9450,
-  ),
-];
+class ChatMessage {
+  ChatMessage.fromJson(Map<String, dynamic> json)
+    : text = json['text'] as String,
+      sender = json['sender_name'] as String,
+      isMine = json['is_mine'] as bool,
+      createdAt = DateTime.parse(json['created_at'] as String);
+  final String text, sender;
+  final bool isMine;
+  final DateTime createdAt;
+}
+
+class ChatConversation {
+  ChatConversation.fromJson(Map<String, dynamic> json)
+    : id = json['id'].toString(),
+      listing = Listing.fromJson(
+        Map<String, dynamic>.from(json['listing'] as Map),
+      ),
+      otherName = json['other_name'] as String,
+      messages = (json['messages'] as List)
+          .map(
+            (item) =>
+                ChatMessage.fromJson(Map<String, dynamic>.from(item as Map)),
+          )
+          .toList();
+  final String id, otherName;
+  final Listing listing;
+  final List<ChatMessage> messages;
+}
 
 class UserWorkspace extends ChangeNotifier {
-  UserWorkspace({required this.account, bool persist = true})
-    : _preferences = persist ? SharedPreferencesAsync() : null;
+  UserWorkspace({required this.account, bool persist = true, ApiClient? api})
+    : api = api ?? ApiClient.instance,
+      _remote = persist || api != null;
 
-  final String account;
-  final SharedPreferencesAsync? _preferences;
-  final List<Listing> listings = [...demoListings];
+  String account;
+  final ApiClient api;
+  // persist:false supports isolated in-memory UI fixtures only.
+  final bool _remote;
+  final List<Listing> listings = [];
   final Set<String> savedIds = {};
-  final Map<String, List<String>> messages = {};
-  String name = UserData.name;
-  String phone = '';
-  String bio = '';
+  final List<ChatConversation> conversations = [];
+  List<String> categories = listingCategories.skip(1).toList();
+  String name = UserData.name, phone = '', bio = '';
   String? storageError;
-  Future<void> _pendingWrite = Future.value();
   bool _disposed = false;
-  String get _key => 'haana_workspace_v1_${account.toLowerCase()}';
+  bool _loading = false;
+  int _revision = 0;
+  Future<void> _pendingWrite = Future.value();
   List<Listing> get savedListings =>
       listings.where((ad) => savedIds.contains(ad.id)).toList();
   List<Listing> get myListings => listings.where((ad) => ad.isMine).toList();
 
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
+
+  void _profile(Map<String, dynamic> user) {
+    account = user['email'] as String;
+    name = user['name'] as String;
+    phone = user['phone'] as String? ?? '';
+    bio = user['bio'] as String? ?? '';
+    api.setUser(user);
+  }
+
   Future<void> load() async {
-    if (_preferences == null) return;
+    if (!_remote || _loading || _disposed) return;
+    _loading = true;
     try {
-      final raw = await _preferences.getString(_key);
-      if (raw == null) return;
-      final json = jsonDecode(raw) as Map<String, dynamic>;
-      // Decode before changing state so a corrupt record cannot load halfway.
-      final own = (json['listings'] as List)
-          .map((ad) => Listing.fromJson(Map<String, dynamic>.from(ad as Map)))
+      // Finish writes before fetching the next server snapshot.
+      await _pendingWrite;
+      final revision = _revision;
+      final data =
+          await api.request('GET', 'workspace/') as Map<String, dynamic>;
+      if (_disposed || revision != _revision) return;
+      final ads = (data['listings'] as List)
+          .map(
+            (item) => Listing.fromJson(Map<String, dynamic>.from(item as Map)),
+          )
           .toList();
-      final saved = (json['saved'] as List).cast<String>().toSet();
-      final chats = (json['messages'] as Map<String, dynamic>).map(
-        (key, value) => MapEntry(key, (value as List).cast<String>()),
-      );
-      name = json['name'] as String;
-      phone = json['phone'] as String;
-      bio = json['bio'] as String;
-      listings.addAll(own);
-      savedIds.addAll(saved);
-      messages.addAll(chats);
-      UserData.name = name;
-    } catch (_) {
-      storageError =
-          'Хадгалсан мэдээллийг уншиж чадсангүй. Дахин нэвтэрч үзнэ үү.';
+      final chats = (data['conversations'] as List)
+          .map(
+            (item) => ChatConversation.fromJson(
+              Map<String, dynamic>.from(item as Map),
+            ),
+          )
+          .toList();
+      _profile(Map<String, dynamic>.from(data['user'] as Map));
+      listings
+        ..clear()
+        ..addAll(ads);
+      savedIds
+        ..clear()
+        ..addAll((data['saved'] as List).map((id) => id.toString()));
+      conversations
+        ..clear()
+        ..addAll(chats);
+      storageError = null;
+    } catch (error) {
+      if (!_disposed) storageError = error.toString();
+    } finally {
+      _loading = false;
+      _notify();
     }
   }
 
-  Future<void> _save() {
-    storageError = null;
-    notifyListeners();
-    if (_preferences == null) return Future.value();
-    final raw = jsonEncode({
-      'listings': myListings.map((ad) => ad.toJson()).toList(),
-      'saved': savedIds.toList(),
-      'messages': messages,
-      'name': name,
-      'phone': phone,
-      'bio': bio,
-    });
-    // Keep rapid changes in order when asynchronous platform writes overlap.
-    _pendingWrite = _pendingWrite.then(
-      (_) => _preferences.setString(_key, raw),
-    );
-    _pendingWrite = _pendingWrite.catchError((Object error) {
-      storageError =
-          'Мэдээлэл төхөөрөмжид хадгалагдсангүй. Дараа дахин оролдоно уу.';
-      if (!_disposed) notifyListeners();
+  Future<void> _write(Future<void> Function() action) {
+    _pendingWrite = _pendingWrite.then((_) async {
+      if (_disposed) return;
+      _revision++;
+      storageError = null;
+      try {
+        await action();
+      } catch (error) {
+        storageError = error.toString();
+      }
+      _notify();
     });
     return _pendingWrite;
   }
@@ -186,32 +186,107 @@ class UserWorkspace extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<void> toggleSaved(Listing ad) {
-    if (!savedIds.add(ad.id)) savedIds.remove(ad.id);
-    return _save();
+  void setCategories(List<String> names) {
+    final clean = names
+        .map((name) => name.trim())
+        .where((name) => name.isNotEmpty)
+        .toList();
+    if (listEquals(clean, categories)) return;
+    categories = clean;
+    _notify();
   }
 
-  Future<void> addListing(Listing ad) {
-    listings.insert(0, ad);
-    return _save();
+  List<String> get filterCategories => [
+    'Бүгд',
+    ...categories,
+    ...{
+      for (final ad in listings)
+        if (!categories.contains(ad.category)) ad.category,
+    },
+  ];
+
+  Future<void> toggleSaved(Listing ad) => _write(() async {
+    final saved = savedIds.contains(ad.id);
+    if (_remote) {
+      await api.request(
+        saved ? 'DELETE' : 'POST',
+        saved ? 'saved/${ad.id}/' : 'saved/',
+        saved ? null : {'listing': int.parse(ad.id)},
+      );
+    }
+    if (saved) {
+      savedIds.remove(ad.id);
+    } else {
+      savedIds.add(ad.id);
+    }
+  });
+
+  Future<void> addListing(Listing ad) => _write(() async {
+    var created = ad;
+    if (_remote) {
+      final data = ad.toJson()
+        ..remove('id')
+        ..remove('owner')
+        ..remove('isMine');
+      created = Listing.fromJson(
+        Map<String, dynamic>.from(
+          await api.request('POST', 'listings/', data) as Map,
+        ),
+      );
+    }
+    listings.insert(0, created);
+  });
+
+  Future<String?> startChat(Listing ad) async {
+    String? id;
+    await _write(() async {
+      if (!_remote) return;
+      final chat = ChatConversation.fromJson(
+        Map<String, dynamic>.from(
+          await api.request('POST', 'conversations/', {
+            'listing': int.parse(ad.id),
+          }) as Map,
+        ),
+      );
+      conversations.removeWhere((item) => item.id == chat.id);
+      conversations.insert(0, chat);
+      id = chat.id;
+    });
+    return id;
   }
 
-  Future<void> startChat(Listing ad) {
-    messages.putIfAbsent(ad.id, () => []);
-    return _save();
-  }
+  Future<void> addMessage(String conversationId, String text) =>
+      _write(() async {
+        if (text.trim().isEmpty || !_remote) return;
+        final data = await api.request(
+          'POST',
+          'conversations/$conversationId/messages/',
+          {'text': text.trim()},
+        );
+        final chat = conversations
+            .where((item) => item.id == conversationId)
+            .firstOrNull;
+        chat?.messages.add(
+          ChatMessage.fromJson(Map<String, dynamic>.from(data as Map)),
+        );
+      });
 
-  Future<void> addMessage(String listingId, String text) {
-    if (text.trim().isEmpty) return Future.value();
-    messages.putIfAbsent(listingId, () => []).add(text.trim());
-    return _save();
-  }
-
-  Future<void> updateProfile(String newName, String newPhone, String newBio) {
-    name = newName.trim();
-    phone = newPhone.trim();
-    bio = newBio.trim();
-    UserData.name = name;
-    return _save();
-  }
+  Future<void> updateProfile(String newName, String newPhone, String newBio) =>
+      _write(() async {
+        if (_remote) {
+          _profile(
+            Map<String, dynamic>.from(
+              await api.request('PATCH', 'auth/me/', {
+                'name': newName.trim(),
+                'phone': newPhone.trim(),
+                'bio': newBio.trim(),
+              }) as Map,
+            ),
+          );
+        } else {
+          name = newName.trim();
+          phone = newPhone.trim();
+          bio = newBio.trim();
+        }
+      });
 }
