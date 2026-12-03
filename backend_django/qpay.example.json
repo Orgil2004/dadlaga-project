@@ -1,0 +1,12 @@
+{
+  "base_url": "https://merchant-sandbox.qpay.mn",
+  "callback_base_url": "",
+  "platform_merchant": {"client_id": "", "client_secret": "", "invoice_code": ""},
+  "merchants": {
+    "REPLACE_WITH_ORGANIZATION_ID": {
+      "client_id": "",
+      "client_secret": "",
+      "invoice_code": ""
+    }
+  }
+}

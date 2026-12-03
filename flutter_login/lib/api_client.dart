@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,6 +39,8 @@ class ApiClient {
   final bool persistSession;
   String? token;
   int? userId;
+  int? organizationId;
+  bool isStaff = false;
   bool get authenticated => token != null;
 
   Future<dynamic> request(
@@ -52,10 +55,35 @@ class ApiClient {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);
     }
+    return _send(request);
+  }
+
+  Future<Map<String, dynamic>> uploadImage(
+    Uint8List bytes,
+    String filename,
+  ) async {
+    if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) {
+      throw const ApiException('Зургийн хэмжээ 5 МБ-аас ихгүй байна.');
+    }
+    final request = http.MultipartRequest('POST', baseUrl.resolve('images/'));
+    request.headers['Accept'] = 'application/json';
+    if (token != null) request.headers['Authorization'] = 'Token $token';
+    request.files.add(
+      http.MultipartFile.fromBytes('file', bytes, filename: filename),
+    );
+    return Map<String, dynamic>.from(
+      await _send(request, timeout: const Duration(seconds: 60)) as Map,
+    );
+  }
+
+  Future<dynamic> _send(
+    http.BaseRequest request, {
+    Duration timeout = const Duration(seconds: 12),
+  }) async {
     try {
       final response = await http.Response.fromStream(
-        await _client.send(request).timeout(const Duration(seconds: 12)),
-      ).timeout(const Duration(seconds: 12));
+        await _client.send(request).timeout(timeout),
+      ).timeout(timeout);
       dynamic data;
       if (response.bodyBytes.isNotEmpty) {
         try {
@@ -100,6 +128,8 @@ class ApiClient {
 
   void setUser(Map<String, dynamic> user) {
     userId = user['id'] as int;
+    organizationId = user['organization'] as int?;
+    isStaff = user['is_staff'] as bool? ?? false;
     UserData.name = user['name'] as String;
     UserData.email = user['email'] as String;
   }
@@ -146,6 +176,8 @@ class ApiClient {
   Future<void> clearSession() async {
     token = null;
     userId = null;
+    organizationId = null;
+    isStaff = false;
     UserData.name = '';
     UserData.email = '';
     if (persistSession) {

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import 'marketplace_images.dart';
+
 import 'workspace.dart';
+import 'marketplace_api.dart';
 
 /// Icon key per category name, filled from the admin-managed categories.
 final categoryIconKeys = <String, String>{
@@ -118,18 +121,31 @@ class ListingCard extends StatelessWidget {
               color: Colors.indigo.shade50,
               child: Stack(
                 children: [
-                  Center(
-                    child: Icon(
-                      categoryIcon(listing.category),
-                      size: 58,
-                      color: Colors.indigo.shade300,
+                  if (marketplaceImageUrl(listing.imageUrl) != null)
+                    Positioned.fill(
+                      child: Image.network(
+                        marketplaceImageUrl(listing.imageUrl)!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      ),
                     ),
-                  ),
+                  if (marketplaceImageUrl(listing.imageUrl) == null)
+                    Center(
+                      child: Icon(
+                        categoryIcon(listing.category),
+                        size: 58,
+                        color: Colors.indigo.shade300,
+                      ),
+                    ),
                   Positioned(
                     top: 8,
                     left: 12,
                     child: Chip(
-                      label: Text(listing.isMine ? 'Миний зар' : 'Зар'),
+                      label: Text(
+                        listing.isMine
+                            ? 'Миний зар'
+                            : (listingKinds[listing.kind] ?? 'Зар'),
+                      ),
                     ),
                   ),
                   Positioned(

@@ -35,6 +35,48 @@ class FakeBackend {
   final saved = <int>{};
   final chats = <Map<String, dynamic>>[];
   bool failWrites = false;
+  final businesses = <Map<String, dynamic>>[
+    {
+      'id': 1,
+      'name': 'Nomin Fashion',
+      'category': 'Хувцас',
+      'category_icon': 'checkroom',
+      'address': 'Сүхбаатар дүүрэг',
+      'latitude': 47.92,
+      'longitude': 106.91,
+      'products': [
+        {
+          'id': 10,
+          'organization': 1,
+          'name': 'Хүрэм',
+          'category': 'Хувцас',
+          'price': '129000',
+          'in_stock': true,
+          'kind': 'product',
+        },
+      ],
+    },
+    {
+      'id': 2,
+      'name': 'Beauty Lab',
+      'category': 'Гоо сайхан',
+      'category_icon': 'spa',
+      'address': 'Баянзүрх дүүрэг',
+      'latitude': 47.92,
+      'longitude': 106.91,
+      'products': [
+        {
+          'id': 20,
+          'organization': 2,
+          'name': 'Нүүрний тос',
+          'category': 'Гоо сайхан',
+          'price': '45000',
+          'in_stock': true,
+          'kind': 'product',
+        },
+      ],
+    },
+  ];
 
   ApiClient client({bool persist = false}) => ApiClient(
     baseUrl: 'http://localhost:8000/api/',
@@ -42,6 +84,15 @@ class FakeBackend {
     client: MockClient((request) async {
       requests.add(request);
       final path = request.url.path.replaceFirst('/api/', '');
+      if (path == 'images/' && request.method == 'POST') {
+        return http.Response(
+          jsonEncode({
+            'id': 42,
+            'url': 'https://images.example.test/photo.png',
+          }),
+          201,
+        );
+      }
       final body = request.body.isEmpty
           ? <String, dynamic>{}
           : jsonDecode(request.body) as Map<String, dynamic>;
@@ -59,6 +110,61 @@ class FakeBackend {
       }
       if (path == 'auth/register/') return reply(user, 201);
       if (path == 'auth/logout/') return reply(null, 204);
+      if (path == 'search/') {
+        final words = (request.url.queryParameters['q'] ?? '')
+            .toLowerCase()
+            .split(RegExp(r'\s+'))
+            .where((word) => word.isNotEmpty);
+        final selectedCategory =
+            request.url.queryParameters['category'] ?? 'Бүгд';
+        final selectedKind = request.url.queryParameters['kind'] ?? 'all';
+        bool matches(Map<String, dynamic> row) =>
+            (selectedCategory == 'Бүгд' ||
+                row['category'] == selectedCategory) &&
+            words.every(
+              (word) => row.values.join(' ').toLowerCase().contains(word),
+            );
+        final stores = businesses.where(matches).toList();
+        final products = <Map<String, dynamic>>[];
+        final services = <Map<String, dynamic>>[];
+        for (final business in businesses) {
+          for (final item in (business['products'] as List)) {
+            final offer = Map<String, dynamic>.from(item as Map);
+            final row = {
+              ...offer,
+              'organization_name': business['name'],
+              'organization_address': business['address'],
+            };
+            if (matches(row)) {
+              (offer['kind'] == 'service' ? services : products).add(row);
+            }
+          }
+        }
+        final groups = <String, List<dynamic>>{
+          'organizations': stores,
+          'products': products,
+          'services': services,
+          'listings': ads.where(matches).toList(),
+        };
+        if (selectedKind != 'all') {
+          for (final group in groups.keys.toList()) {
+            if (group != selectedKind) groups[group] = [];
+          }
+        }
+        final counts = {
+          for (final entry in groups.entries) entry.key: entry.value.length,
+        };
+        return reply({
+          ...groups,
+          'counts': counts,
+          'total': counts.values.fold<int>(0, (sum, count) => sum + count),
+          'has_more': false,
+        });
+      }
+      if (path.endsWith('/reviews/')) return reply([]);
+      if (path == 'business/')
+        return reply({'organization': null, 'qpay_ready': false});
+      if (path == 'orders/') return reply([]);
       if (path == 'auth/me/') {
         if (request.method == 'PATCH') user.addAll(body);
         return reply(user);

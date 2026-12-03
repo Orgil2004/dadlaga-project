@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Profile, Listing, SavedListing, Conversation, Message
+from .models import Profile, Listing, SavedListing, Conversation, Message, UploadedImage
 
 
 @admin.register(Profile)
@@ -18,3 +18,13 @@ class ListingAdmin(admin.ModelAdmin):
 admin.site.register(SavedListing)
 admin.site.register(Conversation)
 admin.site.register(Message)
+
+
+@admin.register(UploadedImage)
+class UploadedImageAdmin(admin.ModelAdmin):
+    list_display = ['id', 'file', 'owner', 'width', 'height', 'created_at']
+    readonly_fields = ['file', 'owner', 'width', 'height', 'created_at']
+    search_fields = ['file', 'owner__username']
+
+    def has_add_permission(self, request):
+        return False

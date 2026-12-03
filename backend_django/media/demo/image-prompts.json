@@ -1,0 +1,74 @@
+[
+  {
+    "file": "oversize-tshirt.png",
+    "product": "Oversize футболк",
+    "prompt": "Use case: product-mockup. Asset type: photograph for a clearly labelled demo business or product in a Mongolian marketplace app. Subject: A black and a white oversized cotton crew-neck T-shirt, neatly laid flat on a pale gray studio surface, full garments visible, realistic cotton texture. Style: polished photorealistic commercial photography with natural textures and believable lighting. Composition: one cohesive scene, square crop friendly, main subject centered with ample breathing room, usable both as a product card photograph and a circular shop avatar crop. Constraints: no logos, no brands, no watermarks, no added text, no UI, no collage or grid. Generate only the photograph.",
+    "mode": "built-in image_gen"
+  },
+  {
+    "file": "autumn-jacket.png",
+    "product": "Намрын хүрэм",
+    "prompt": "Use case: product-mockup. Asset type: photograph for a clearly labelled demo business or product in a Mongolian marketplace app. Subject: A beige and a charcoal lightweight autumn jacket, neatly arranged on hangers against a clean warm gray studio backdrop, waist-length jackets with subtle stitching, full items visible. Style: polished photorealistic commercial photography with natural textures and believable lighting. Composition: one cohesive scene, square crop friendly, main subject centered with ample breathing room, usable both as a product card photograph and a circular shop avatar crop. Constraints: no logos, no brands, no watermarks, no added text, no UI, no collage or grid. Generate only the photograph.",
+    "mode": "built-in image_gen"
+  },
+  {
+    "file": "blue-jeans.png",
+    "product": "Жийнсэн өмд",
+    "prompt": "Use case: product-mockup. Asset type: photograph for a clearly labelled demo business or product in a Mongolian marketplace app. Subject: One pair of classic blue denim jeans, neatly folded with waistband, pockets and denim texture clearly visible, clean pale gray studio surface. Style: polished photorealistic commercial photography with natural textures and believable lighting. Composition: one cohesive scene, square crop friendly, main subject centered with ample breathing room, usable both as a product card photograph and a circular shop avatar crop. Constraints: no logos, no brands, no watermarks, no added text, no UI, no collage or grid. Generate only the photograph.",
+    "mode": "built-in image_gen"
+  },
+  {
+    "file": "white-sneakers.png",
+    "product": "Өдөр тутмын кет",
+    "prompt": "Use case: product-mockup. Asset type: photograph for a clearly labelled demo business or product in a Mongolian marketplace app. Subject: A pair of simple white everyday sneakers, unbranded, three-quarter side view, clean neutral studio background, realistic leather and rubber details. Style: polished photorealistic commercial photography with natural textures and believable lighting. Composition: one cohesive scene, square crop friendly, main subject centered with ample breathing room, usable both as a product card photograph and a circular shop avatar crop. Constraints: no logos, no brands, no watermarks, no added text, no UI, no collage or grid. Generate only the photograph.",
+    "mode": "built-in image_gen"
+  },
+  {
+    "file": "autumn-boots.png",
+    "product": "Намрын гутал",
+    "prompt": "Use case: product-mockup. Asset type: photograph for a clearly labelled demo business or product in a Mongolian marketplace app. Subject: A pair of dark brown autumn ankle boots with black rubber soles, unbranded, three-quarter product view on a neutral warm gray surface. Style: polished photorealistic commercial photography with natural textures and believable lighting. Composition: one cohesive scene, square crop friendly, main subject centered with ample breathing room, usable both as a product card photograph and a circular shop avatar crop. Constraints: no logos, no brands, no watermarks, no added text, no UI, no collage or grid. Generate only the photograph.",
+    "mode": "built-in image_gen"
+  },
+  {
+    "file": "sports-shirt.png",
+    "product": "Спорт цамц",
+    "prompt": "Use case: product-mockup. Asset type: photograph for a clearly labelled demo business or product in a Mongolian marketplace app. Subject: A dark gray and a black athletic performance T-shirt, folded with sleeves visible, realistic breathable technical sports fabric, pale neutral background. Style: polished photorealistic commercial photography with natural textures and believable lighting. Composition: one cohesive scene, square crop friendly, main subject centered with ample breathing room, usable both as a product card photograph and a circular shop avatar crop. Constraints: no logos, no brands, no watermarks, no added text, no UI, no collage or grid. Generate only the photograph.",
+    "mode": "built-in image_gen"
+  },
+  {
+    "file": "computer-repair.png",
+    "product": "Оношилгоо, компьютер засвар",
+    "prompt": "Use case: photorealistic-natural. Asset type: photograph for a clearly labelled demo business or product in a Mongolian marketplace app. Subject: Close-up of a neat laptop repair workbench: an opened unbranded laptop, precision screwdriver, technician's hands examining the components. Clean professional computer repair shop, no face visible. Style: polished photorealistic commercial photography with natural textures and believable lighting. Composition: one cohesive scene, square crop friendly, main subject centered with ample breathing room, usable both as a product card photograph and a circular shop avatar crop. Constraints: no logos, no brands, no watermarks, no added text, no UI, no collage or grid. Generate only the photograph.",
+    "mode": "built-in image_gen"
+  },
+  {
+    "file": "hair-salon.png",
+    "product": "Үс засах үйлчилгээ",
+    "prompt": "Use case: photorealistic-natural. Asset type: photograph for a clearly labelled demo business or product in a Mongolian marketplace app. Subject: A tasteful modern hair salon station with an elegant salon chair, a mirror, hair scissors and comb on the counter, clean professional interior, warm neutral light, no people. Style: polished photorealistic commercial photography with natural textures and believable lighting. Composition: one cohesive scene, square crop friendly, main subject centered with ample breathing room, usable both as a product card photograph and a circular shop avatar crop. Constraints: no logos, no brands, no watermarks, no added text, no UI, no collage or grid. Generate only the photograph.",
+    "mode": "built-in image_gen"
+  },
+  {
+    "file": "auto-diagnostics.png",
+    "product": "Автомашины оношилгоо",
+    "prompt": "Use case: photorealistic-natural. Asset type: photograph for a clearly labelled demo business or product in a Mongolian marketplace app. Subject: An automobile diagnostic service: technician's hands holding an unbranded diagnostic tablet beside an open car hood in a clean repair garage. No readable text on the screen, no faces, no car brand visible. Style: polished photorealistic commercial photography with natural textures and believable lighting. Composition: one cohesive scene, square crop friendly, main subject centered with ample breathing room, usable both as a product card photograph and a circular shop avatar crop. Constraints: no logos, no brands, no watermarks, no added text, no UI, no collage or grid. Generate only the photograph.",
+    "mode": "built-in image_gen"
+  },
+  {
+    "file": "daily-meal.png",
+    "product": "Өдрийн хоол",
+    "prompt": "Use case: product-mockup. Asset type: photograph for a clearly labelled demo business or product in a Mongolian marketplace app. Subject: A delicious Mongolian-style daily lunch plate with beef stir fry, white rice and a fresh vegetable side salad, presented on a simple ceramic plate on a clean cafe table, appetizing natural light. Style: polished photorealistic commercial photography with natural textures and believable lighting. Composition: one cohesive scene, square crop friendly, main subject centered with ample breathing room, usable both as a product card photograph and a circular shop avatar crop. Constraints: no logos, no brands, no watermarks, no added text, no UI, no collage or grid. Generate only the photograph.",
+    "mode": "built-in image_gen"
+  },
+  {
+    "file": "english-lesson.png",
+    "product": "Англи хэлний ганцаарчилсан сургалт",
+    "prompt": "Use case: photorealistic-natural. Asset type: photograph for a clearly labelled demo business or product in a Mongolian marketplace app. Subject: A welcoming private language lesson desk with an open language workbook, notebook, pen and a small laptop, two chairs in a bright modern learning center. Pages have indistinct fine print without readable words, no people. Style: polished photorealistic commercial photography with natural textures and believable lighting. Composition: one cohesive scene, square crop friendly, main subject centered with ample breathing room, usable both as a product card photograph and a circular shop avatar crop. Constraints: no logos, no brands, no watermarks, no added text, no UI, no collage or grid. Generate only the photograph.",
+    "mode": "built-in image_gen"
+  },
+  {
+    "file": "training-pants.png",
+    "product": "Бэлтгэлийн өмд",
+    "prompt_file": "training-pants.prompt.txt",
+    "mode": "built-in image_gen (reused existing project image)"
+  }
+]

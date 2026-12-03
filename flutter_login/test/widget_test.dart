@@ -11,6 +11,7 @@ import 'package:flutter_login/user_data.dart';
 import 'package:flutter_login/api_client.dart';
 
 import 'support/fake_backend.dart';
+import 'support/photo_picker.dart';
 
 Future<void> navigate(WidgetTester tester, int index) async {
   final rail = find.byType(NavigationRail);
@@ -41,6 +42,7 @@ Future<void> enterField(WidgetTester tester, String label, String value) async {
 
 void main() {
   setUp(() {
+    installTestPhotoPicker();
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.empty();
     UserData.name = 'Demo User';
@@ -140,15 +142,22 @@ void main() {
     await tester.pumpAndSettle();
     expect(workspace.myListings, isEmpty);
     await enterField(tester, 'Өргөрөг', '47.9');
+    final photo = find.widgetWithText(OutlinedButton, 'Зураг сонгох');
+    await tester.ensureVisible(photo);
+    await tester.pumpAndSettle();
+    await tester.tap(photo);
+    await tester.pumpAndSettle();
     await tester.ensureVisible(submit);
     await tester.pumpAndSettle();
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(workspace.myListings.single.title, 'Туршилтын утас');
+    expect(workspace.myListings.single.imageId, 42);
     await tester.enterText(
-      find.widgetWithText(TextField, 'Зар, дэлгүүр хайх'),
+      find.byKey(const ValueKey('feed-search')),
       'Туршилтын утас',
     );
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(find.text('Туршилтын утас'), findsOneWidget);
     await navigate(tester, 5);
@@ -168,6 +177,7 @@ void main() {
   testWidgets('Listing sends a server message and survives navigation', (
     tester,
   ) async {
+    ApiClient.instance.token = 'test-token';
     final workspace = UserWorkspace(
       account: UserData.email,
       api: ApiClient.instance,

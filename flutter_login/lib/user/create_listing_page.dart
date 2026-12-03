@@ -2,16 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'shared_widgets.dart';
+import 'marketplace_api.dart';
 import 'workspace.dart';
+import 'image_upload_field.dart';
 
 class CreateListingPage extends StatefulWidget {
   const CreateListingPage({
     super.key,
     required this.workspace,
     required this.onCreated,
+    this.onBusiness,
   });
   final UserWorkspace workspace;
   final VoidCallback onCreated;
+  final VoidCallback? onBusiness;
 
   @override
   State<CreateListingPage> createState() => _CreateListingPageState();
@@ -26,6 +30,11 @@ class _CreateListingPageState extends State<CreateListingPage> {
   final longitude = TextEditingController(text: '106.9177');
   late String category = widget.workspace.categories.firstOrNull ?? '';
   bool saving = false;
+  String kind = 'goods';
+  bool negotiable = false;
+  final image = TextEditingController();
+  int? imageId;
+  bool uploading = false;
 
   List<String> get categories => widget.workspace.categories;
 
@@ -38,6 +47,7 @@ class _CreateListingPageState extends State<CreateListingPage> {
       description,
       latitude,
       longitude,
+      image,
     ]) {
       field.dispose();
     }
@@ -48,14 +58,24 @@ class _CreateListingPageState extends State<CreateListingPage> {
       value == null || value.trim().isEmpty ? 'Энэ талбарыг бөглөнө үү' : null;
 
   Future<void> submit() async {
-    if (saving || !formKey.currentState!.validate()) return;
+    if (saving || uploading || !formKey.currentState!.validate()) return;
+    if (image.text.trim().isEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Зарын зургаа сонгоно уу.')));
+      return;
+    }
     setState(() => saving = true);
     await widget.workspace.addListing(
       Listing(
         id: '',
         title: title.text.trim(),
         category: category,
-        price: int.parse(price.text),
+        price: int.tryParse(price.text) ?? 0,
+        kind: kind,
+        negotiable: negotiable,
+        imageUrl: image.text.trim(),
+        imageId: imageId,
         address: address.text.trim(),
         description: description.text.trim(),
         owner: widget.workspace.name,
@@ -73,13 +93,16 @@ class _CreateListingPageState extends State<CreateListingPage> {
       return;
     }
     formKey.currentState!.reset();
-    for (final field in [title, price, address, description]) {
+    for (final field in [title, price, address, description, image]) {
       field.clear();
     }
     latitude.text = '47.9185';
     longitude.text = '106.9177';
     setState(() {
       saving = false;
+      imageId = null;
+      negotiable = false;
+      kind = 'goods';
       category = categories.firstOrNull ?? '';
     });
     ScaffoldMessenger.of(context)
@@ -138,8 +161,24 @@ class _CreateListingPageState extends State<CreateListingPage> {
       children: [
         const PageHeading(
           'Зар нэмэх',
-          'Бараа, үйлчилгээнийхээ мэдээллийг оруулаарай.',
+          'Бараа, үйлчилгээ, үл хөдлөх, ажил, тээврийн хэрэгсэл болон бусад зараа нэмээрэй.',
         ),
+        if (widget.onBusiness != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 18),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: widget.onBusiness,
+                icon: const Icon(Icons.add_business_outlined),
+                label: Text(
+                  widget.workspace.api.organizationId == null
+                      ? 'Өөрийн дэлгүүр / хоолны газар нээх'
+                      : 'Дэлгүүрийн бараа / хоолны меню нэмэх',
+                ),
+              ),
+            ),
+          ),
         Align(
           alignment: Alignment.topLeft,
           child: ConstrainedBox(
@@ -157,9 +196,27 @@ class _CreateListingPageState extends State<CreateListingPage> {
                         style: TextStyle(color: Colors.blueGrey),
                       ),
                       const SizedBox(height: 24),
+                      DropdownButtonFormField<String>(
+                        key: ValueKey('kind-$kind'),
+                        isExpanded: true,
+                        initialValue: kind,
+                        decoration: const InputDecoration(
+                          labelText: 'Зарын төрөл *',
+                        ),
+                        items: [
+                          for (final entry in listingKinds.entries)
+                            DropdownMenuItem(
+                              value: entry.key,
+                              child: Text(entry.value),
+                            ),
+                        ],
+                        onChanged: (value) => setState(() => kind = value!),
+                      ),
+                      const SizedBox(height: 20),
                       field(title, 'Зарын гарчиг'),
                       DropdownButtonFormField<String>(
                         key: ValueKey(category),
+                        isExpanded: true,
                         initialValue: category,
                         decoration: const InputDecoration(
                           labelText: 'Ангилал *',
@@ -172,7 +229,12 @@ class _CreateListingPageState extends State<CreateListingPage> {
                                 children: [
                                   Icon(categoryIcon(item), size: 20),
                                   const SizedBox(width: 10),
-                                  Text(item),
+                                  Expanded(
+                                    child: Text(
+                                      item,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
@@ -182,6 +244,7 @@ class _CreateListingPageState extends State<CreateListingPage> {
                       const SizedBox(height: 20),
                       TextFormField(
                         controller: price,
+                        enabled: !negotiable,
                         keyboardType: TextInputType.number,
                         inputFormatters: [
                           FilteringTextInputFormatter.digitsOnly,
@@ -193,6 +256,7 @@ class _CreateListingPageState extends State<CreateListingPage> {
                           helperText: 'Үнийн мэдээлэл заавал шаардлагатай.',
                         ),
                         validator: (value) {
+                          if (negotiable) return null;
                           if (value == null || value.trim().isEmpty) {
                             return 'Үнийг заавал оруулна уу';
                           }
@@ -204,9 +268,29 @@ class _CreateListingPageState extends State<CreateListingPage> {
                               : null;
                         },
                       ),
+                      CheckboxListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Үнэ тохиролцоно'),
+                        value: negotiable,
+                        onChanged: (value) =>
+                            setState(() => negotiable = value!),
+                      ),
                       const SizedBox(height: 20),
                       field(address, 'Байршил / хаяг'),
                       field(description, 'Дэлгэрэнгүй тайлбар', lines: 4),
+                      ImageUploadField(
+                        api: widget.workspace.api,
+                        label: 'Зарын зураг *',
+                        url: image.text,
+                        enabled: !saving,
+                        onBusyChanged: (value) =>
+                            setState(() => uploading = value),
+                        onChanged: (id, url) => setState(() {
+                          imageId = id;
+                          image.text = url;
+                        }),
+                      ),
+                      const SizedBox(height: 20),
                       const Text(
                         'Газрын зургийн цэг',
                         style: TextStyle(fontWeight: FontWeight.w600),
@@ -234,7 +318,7 @@ class _CreateListingPageState extends State<CreateListingPage> {
                       const SizedBox(height: 28),
                       FilledButton.icon(
                         key: const ValueKey('listing-submit'),
-                        onPressed: saving ? null : submit,
+                        onPressed: saving || uploading ? null : submit,
                         icon: const Icon(Icons.add_circle_outline),
                         label: Text(saving ? 'Хадгалж байна…' : 'Зар нэмэх'),
                       ),

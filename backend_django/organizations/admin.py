@@ -97,6 +97,7 @@ class OrganizationAdmin(admin.ModelAdmin):
                     'registration_number',
                     'category',
                     'description',
+                    'logo_image', 'cover_image', 'logo_image_url', 'cover_image_url',
                 ]
             }
         ),
@@ -171,6 +172,7 @@ class ProductAdmin(admin.ModelAdmin):
 
     list_display = [
         'name',
+        'kind',
         'organization',
         'category',
         'price',

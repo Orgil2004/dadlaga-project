@@ -9,10 +9,14 @@ class ProfilePage extends StatefulWidget {
     required this.workspace,
     required this.onLogout,
     required this.onOpen,
+    this.onOrders,
+    this.onBusiness,
+    this.onStore,
   });
   final UserWorkspace workspace;
   final VoidCallback onLogout;
   final ValueChanged<Listing> onOpen;
+  final VoidCallback? onOrders, onBusiness, onStore;
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -162,6 +166,24 @@ class _ProfilePageState extends State<ProfilePage> {
                           icon: const Icon(Icons.logout),
                           label: const Text('Гарах'),
                         ),
+                        if (widget.onOrders != null)
+                          OutlinedButton.icon(
+                            onPressed: widget.onOrders,
+                            icon: const Icon(Icons.receipt_long_outlined),
+                            label: const Text('Миний захиалга'),
+                          ),
+                        if (widget.onBusiness != null)
+                          OutlinedButton.icon(
+                            onPressed: widget.onBusiness,
+                            icon: const Icon(Icons.storefront_outlined),
+                            label: const Text('Миний байгууллага'),
+                          ),
+                        if (widget.onStore != null)
+                          OutlinedButton.icon(
+                            onPressed: widget.onStore,
+                            icon: const Icon(Icons.person_pin_outlined),
+                            label: const Text('Миний хувийн дэлгүүр'),
+                          ),
                       ],
                     ),
                   ],

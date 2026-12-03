@@ -1,5 +1,6 @@
 
 import os
+import json
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -54,6 +55,7 @@ INSTALLED_APPS = [
     # Organization API
     'organizations',
     'community',
+    'marketplace',
 ]
 
 # =====================================
@@ -154,6 +156,8 @@ USE_TZ = True
 # =====================================
 
 STATIC_URL = '/static/'
+MEDIA_URL = '/media/'
+MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', BASE_DIR / 'media'))
 
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
@@ -224,3 +228,11 @@ EMAIL_BACKEND = (
 )
 
 DEFAULT_FROM_EMAIL = 'noreply@haanave.local'
+
+# Server-only, per-organization credentials. Never included in API responses.
+QPAY_CONFIG_FILE = Path(os.environ.get('QPAY_CONFIG_FILE', BASE_DIR.parent / '.local' / 'qpay.json'))
+_qpay_local = json.loads(QPAY_CONFIG_FILE.read_text(encoding='utf-8-sig')) if QPAY_CONFIG_FILE.is_file() else {}
+QPAY_MERCHANTS = json.loads(os.environ['QPAY_MERCHANTS_JSON']) if os.environ.get('QPAY_MERCHANTS_JSON') else _qpay_local.get('merchants', {})
+QPAY_API_BASE_URL = os.environ.get('QPAY_API_BASE_URL', _qpay_local.get('base_url', 'https://merchant-sandbox.qpay.mn'))
+QPAY_CALLBACK_BASE_URL = os.environ.get('QPAY_CALLBACK_BASE_URL', _qpay_local.get('callback_base_url', ''))
+QPAY_PLATFORM_MERCHANT = json.loads(os.environ['QPAY_PLATFORM_MERCHANT_JSON']) if os.environ.get('QPAY_PLATFORM_MERCHANT_JSON') else _qpay_local.get('platform_merchant', {})

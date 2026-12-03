@@ -7,6 +7,7 @@ from rest_framework import serializers
 
 from organizations.models import Category
 from .models import Profile, Listing, Conversation, Message
+from .images import OwnedImageField, image_url_for
 
 User = get_user_model()
 
@@ -61,22 +62,47 @@ class RegisterSerializer(serializers.Serializer):
 
 
 class ListingSerializer(serializers.ModelSerializer):
+    seller_id = serializers.IntegerField(source='owner_id', read_only=True)
+    organization = serializers.SerializerMethodField()
+    organization_name = serializers.SerializerMethodField()
+    organization_address = serializers.SerializerMethodField()
+    image = OwnedImageField()
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['image_url'] = image_url_for(instance.image, instance.image_url, self.context)
+        return data
     category = serializers.SlugRelatedField(slug_field='name', queryset=Category.objects.filter(is_active=True))
     owner = serializers.SerializerMethodField()
     isMine = serializers.SerializerMethodField()
 
     class Meta:
         model = Listing
-        fields = ['id', 'title', 'category', 'price', 'address', 'description', 'owner', 'latitude', 'longitude', 'isMine']
+        fields = ['id', 'title', 'category', 'price', 'address', 'description', 'owner', 'latitude', 'longitude', 'isMine', 'kind', 'negotiable', 'image_url', 'image', 'seller_id', 'organization', 'organization_name', 'organization_address']
         read_only_fields = ['id', 'owner', 'isMine']
 
     def get_owner(self, obj):
-        return obj.owner.first_name or obj.owner.get_username()
+        return obj.owner.first_name or 'Худалдагч'
+
+    def get_organization(self, obj):
+        return obj.organization_id if obj.organization_id and obj.organization.is_active else None
+
+    def get_organization_name(self, obj):
+        return obj.organization.name if self.get_organization(obj) else ''
+
+    def get_organization_address(self, obj):
+        return obj.organization.address if self.get_organization(obj) else ''
 
     def get_isMine(self, obj):
         return obj.owner_id == self.context['request'].user.pk
 
     def validate(self, attrs):
+        negotiable = attrs.get('negotiable', getattr(self.instance, 'negotiable', False))
+        price = attrs.get('price', getattr(self.instance, 'price', None))
+        if not negotiable and price is None:
+            raise serializers.ValidationError({'price': 'Үнийг оруулах эсвэл үнэ тохиролцоно гэж сонгоно уу.'})
+        if negotiable:
+            attrs['price'] = None
         for field in ['latitude', 'longitude']:
             if field in attrs and not math.isfinite(attrs[field]):
                 raise serializers.ValidationError({field: 'Бодит координат оруулна уу.'})

@@ -23,21 +23,43 @@ class Listing {
     required this.latitude,
     required this.longitude,
     this.isMine = false,
+    this.kind = 'goods',
+    this.negotiable = false,
+    this.imageUrl = '',
+    this.imageId,
+    this.sellerId,
+    this.organizationId,
+    this.organizationName = '',
+    this.organizationAddress = '',
   });
 
   final String id, title, category, address, description, owner;
   final int price;
   final double latitude, longitude;
   final bool isMine;
+  final String kind, imageUrl;
+  final bool negotiable;
+  final int? imageId;
+  final int? sellerId, organizationId;
+  final String organizationName, organizationAddress;
 
-  String get priceLabel =>
-      '${price.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (match) => '${match[1]} ')} ₮';
+  String get priceLabel => negotiable
+      ? 'Үнэ тохиролцоно'
+      : '${price.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+(?!\d))'), (match) => '${match[1]} ')} ₮';
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'title': title,
     'category': category,
-    'price': price,
+    'price': negotiable ? null : price,
+    'kind': kind,
+    'negotiable': negotiable,
+    'image_url': imageId == null ? imageUrl : '',
+    'image': imageId,
+    'seller_id': sellerId,
+    'organization': organizationId,
+    'organization_name': organizationName,
+    'organization_address': organizationAddress,
     'address': address,
     'description': description,
     'owner': owner,
@@ -50,7 +72,15 @@ class Listing {
     id: json['id'].toString(),
     title: json['title'] as String,
     category: json['category'] as String,
-    price: json['price'] as int,
+    price: (json['price'] as num?)?.toInt() ?? 0,
+    kind: json['kind'] as String? ?? 'goods',
+    negotiable: json['negotiable'] as bool? ?? false,
+    imageUrl: json['image_url'] as String? ?? '',
+    imageId: json['image'] as int?,
+    sellerId: json['seller_id'] as int?,
+    organizationId: json['organization'] as int?,
+    organizationName: json['organization_name'] as String? ?? '',
+    organizationAddress: json['organization_address'] as String? ?? '',
     address: json['address'] as String,
     description: json['description'] as String,
     owner: json['owner'] as String,

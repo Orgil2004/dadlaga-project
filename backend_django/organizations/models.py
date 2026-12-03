@@ -120,6 +120,17 @@ class Organization(models.Model):
     )
 
     is_demo = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    kind = models.CharField(max_length=20, default='store', choices=[
+        ('store', 'Дэлгүүр'), ('service', 'Үйлчилгээний газар'),
+        ('food', 'Хоол, кафе'), ('other', 'Бусад байгууллага'),
+    ])
+    district = models.CharField(max_length=100, blank=True)
+    keywords = models.CharField(max_length=500, blank=True)
+    cover_image_url = models.URLField(max_length=1000, blank=True)
+    logo_image_url = models.URLField(max_length=1000, blank=True)
+    logo_image = models.ForeignKey('community.UploadedImage', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    cover_image = models.ForeignKey('community.UploadedImage', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
 
     # Шинээр нэмсэн бүртгэлийн мэдээлэл
     legal_name = models.CharField(
@@ -203,6 +214,11 @@ class Organization(models.Model):
 
 
 class Product(models.Model):
+    image = models.ForeignKey('community.UploadedImage', null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    kind = models.CharField(max_length=10, default='product', choices=[
+        ('product', 'Бараа'), ('service', 'Үйлчилгээ'),
+    ])
+    duration_minutes = models.PositiveIntegerField(default=60, validators=[MinValueValidator(5), MaxValueValidator(1440)])
 
     organization = models.ForeignKey(
         Organization,

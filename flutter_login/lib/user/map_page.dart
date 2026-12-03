@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'marketplace_images.dart';
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -92,8 +95,7 @@ class _UserMapPageState extends State<UserMapPage> {
     } catch (_) {
       if (mounted)
         setState(
-          () => loadError =
-              'Дэлгүүрүүдийг ачаалж чадсангүй. Серверийн холболтыг шалгаад дахин оролдоно уу.',
+          () => loadError = 'Дэлгүүрүүдийг ачаалж чадсангүй. Серверийн холболтыг шалгаад дахин оролдоно уу.',
         );
     } finally {
       if (mounted) setState(() => loading = false);
@@ -118,9 +120,7 @@ class _UserMapPageState extends State<UserMapPage> {
     } catch (error) {
       if (mounted)
         setState(
-          () => locationError = error is MapLocationException
-              ? error.message
-              : 'Байршил тогтоож чадсангүй. Газрын зураг дээр хайх орчноо сонгоно уу.',
+          () => locationError = error is MapLocationException ? error.message : 'Байршил тогтоож чадсангүй. Газрын зураг дээр хайх орчноо сонгоно уу.',
         );
     } finally {
       if (mounted) setState(() => locating = false);
@@ -239,12 +239,7 @@ class _UserMapPageState extends State<UserMapPage> {
                               : Colors.indigo,
                         ),
                         onPressed: () => openStore(match),
-                        icon: Icon(
-                          match.store.categoryIcon.isEmpty
-                              ? Icons.storefront
-                              : iconForKey(match.store.categoryIcon),
-                          color: Colors.white,
-                        ),
+                        icon: StoreAvatar(store: match.store, radius: 18),
                       ),
                     ),
                   if (widget.focus != null)
@@ -341,8 +336,7 @@ class _UserMapPageState extends State<UserMapPage> {
         const EmptyState(
           icon: Icons.storefront_outlined,
           title: 'Тохирох дэлгүүр олдсонгүй',
-          subtitle:
-              'Хайлт, зайны шүүлтүүрээ өөрчлөх эсвэл газрын зургаа хөдөлгөөд «Энэ орчмоос хайх» товчийг дараарай.',
+          subtitle: 'Хайлт, зайны шүүлтүүрээ өөрчлөх эсвэл газрын зургаа хөдөлгөөд «Энэ орчмоос хайх» товчийг дараарай.',
         ),
       for (final match in matches)
         Padding(
@@ -357,10 +351,7 @@ class _UserMapPageState extends State<UserMapPage> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CircleAvatar(
-                      backgroundColor: Colors.indigo.shade50,
-                      child: const Icon(Icons.storefront, color: Colors.indigo),
-                    ),
+                    StoreAvatar(store: match.store),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -410,9 +401,9 @@ class _UserMapPageState extends State<UserMapPage> {
 
     final categories = [
       'Бүгд',
-      ...({
-        ...stores.where((s) => s.hasLocation).map((s) => s.category),
-      }.toList()..sort((a, b) => rank(a).compareTo(rank(b)))),
+      ...({...stores.where((s) => s.hasLocation).map((s) => s.category)}
+          .toList()
+        ..sort((a, b) => rank(a).compareTo(rank(b)))),
     ];
     final matches = searchStores(
       stores,

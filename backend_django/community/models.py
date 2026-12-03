@@ -1,6 +1,22 @@
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
+import uuid
+
+
+def uploaded_image_path(instance, filename):
+    return f'uploads/{instance.owner_id}/{uuid.uuid4().hex}.{filename.rsplit(".", 1)[-1].lower()}'
+
+
+class UploadedImage(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
+    file = models.FileField(upload_to=uploaded_image_path)
+    width = models.PositiveIntegerField(default=0)
+    height = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.file.name
 
 
 class Profile(models.Model):
@@ -14,10 +30,18 @@ class Profile(models.Model):
 
 
 class Listing(models.Model):
+    organization = models.ForeignKey('organizations.Organization', null=True, blank=True, on_delete=models.SET_NULL, related_name='listings')
+    kind = models.CharField(max_length=20, default='goods', choices=[
+        ('goods', 'Бараа'), ('service', 'Үйлчилгээ'), ('property', 'Үл хөдлөх'),
+        ('job', 'Ажлын байр'), ('vehicle', 'Тээврийн хэрэгсэл'), ('other', 'Бусад'),
+    ])
+    negotiable = models.BooleanField(default=False)
+    image_url = models.URLField(max_length=1000, blank=True)
+    image = models.ForeignKey(UploadedImage, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='listings')
     category = models.ForeignKey('organizations.Category', on_delete=models.PROTECT, related_name='listings')
     title = models.CharField(max_length=150)
-    price = models.BigIntegerField(validators=[MinValueValidator(1), MaxValueValidator(999999999999)])
+    price = models.BigIntegerField(null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(999999999999)])
     address = models.CharField(max_length=150)
     description = models.TextField(max_length=2000)
     latitude = models.FloatField(validators=[MinValueValidator(-90), MaxValueValidator(90)])

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'marketplace_images.dart';
+
 import 'shared_widgets.dart';
 import 'store_catalog.dart';
 import 'store_detail_page.dart';
@@ -118,15 +120,7 @@ class _FeedPageState extends State<FeedPage> {
                 vertical: 6,
               ),
               onTap: () => openStore(store),
-              leading: CircleAvatar(
-                backgroundColor: Colors.indigo.shade50,
-                child: Icon(
-                  store.categoryIcon.isEmpty
-                      ? categoryIcon(store.category)
-                      : iconForKey(store.categoryIcon),
-                  color: Colors.indigo,
-                ),
-              ),
+              leading: StoreAvatar(store: store),
               title: Text(
                 store.name,
                 style: const TextStyle(fontWeight: FontWeight.w600),

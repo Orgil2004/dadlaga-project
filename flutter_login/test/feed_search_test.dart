@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:flutter_login/home_page.dart';
+import 'package:flutter_login/api_client.dart';
 import 'package:flutter_login/user/feed_page.dart';
 import 'package:flutter_login/user/store_catalog.dart';
 import 'package:flutter_login/user/workspace.dart';
@@ -91,17 +92,23 @@ void main() {
     await tester.ensureVisible(card);
     await tester.tap(card);
     await tester.pumpAndSettle();
-    expect(find.text('Дэлгүүрийн бараанууд'), findsOneWidget);
+    expect(find.text('Бараа, үйлчилгээ'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Хүрэм'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Хүрэм'), findsWidgets);
     expect(tester.takeException(), isNull);
     api.dispose();
   });
 
-  testWidgets('Admin categories reach the feed chips and the ad form', (
+  testWidgets('Admin categories reach the directory filter and the ad form', (
     tester,
   ) async {
     await phone(tester);
     final api = fakeApi();
+    ApiClient.instance = FakeBackend().client();
     final workspace = UserWorkspace(account: 't', persist: false)
       ..listings.add(sampleListing);
     await tester.pumpWidget(
@@ -111,18 +118,24 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(workspace.categories, ['Хувцас', 'Гоо сайхан']);
-    expect(find.widgetWithText(ChoiceChip, 'Гоо сайхан'), findsOneWidget);
-    // Demo ads in older categories still stay filterable.
-    expect(find.widgetWithText(ChoiceChip, 'Электрон бараа'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Гоо сайхан'));
+    final filter = find.widgetWithText(
+      DropdownButtonFormField<String>,
+      'Ангилал',
+    );
+    await tester.ensureVisible(filter);
+    await tester.pumpAndSettle();
+    await tester.tap(filter);
+    await tester.pumpAndSettle();
+    expect(find.text('Гоо сайхан'), findsWidgets);
+    expect(find.text('Электрон бараа'), findsWidgets);
+    await tester.tap(find.text('Гоо сайхан').last);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('Beauty Lab'),
+      find.byKey(const ValueKey('directory-store-2')),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('Beauty Lab'), findsOneWidget);
+    expect(find.text('Beauty Lab'), findsWidgets);
     expect(find.text('Nomin Fashion'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
@@ -132,6 +145,7 @@ void main() {
   testWidgets('An ad cannot be posted without a price', (tester) async {
     await phone(tester);
     final api = fakeApi();
+    ApiClient.instance = FakeBackend().client();
     final workspace = UserWorkspace(account: 't', persist: false)
       ..listings.add(sampleListing);
     await tester.pumpWidget(

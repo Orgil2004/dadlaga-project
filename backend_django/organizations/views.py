@@ -1,9 +1,10 @@
-from django.db.models import Count, Prefetch, Q
+from django.db.models import Avg, Count, Prefetch, Q
 
 from rest_framework import viewsets
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 
 from .models import Category, Organization, Product
+from marketplace.ranking import rank_offers
 from .serializers import (
     CategorySerializer,
     OrganizationSerializer,
@@ -37,7 +38,7 @@ class CategoryViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         return Category.objects.filter(is_active=True).annotate(
-            store_count=Count('organizations', distinct=True)
+            store_count=Count('organizations', filter=Q(organizations__is_active=True), distinct=True)
         ).order_by('sort_order', 'name')
 
 
@@ -49,14 +50,17 @@ class OrganizationViewSet(viewsets.ModelViewSet):
     queryset = Organization.objects.all()
 
     def get_queryset(self):
-        queryset = Organization.objects.select_related(
-            'category'
+        queryset = Organization.objects.filter(is_active=True).annotate(
+            rating_average=Avg('reviews__rating', filter=Q(reviews__is_public=True)),
+            rating_count=Count('reviews', filter=Q(reviews__is_public=True), distinct=True),
+        ).select_related(
+            'category', 'logo_image', 'cover_image'
         ).prefetch_related(
             Prefetch(
                 'products',
-                queryset=Product.objects.filter(
+                queryset=rank_offers(Product.objects.select_related('image').filter(
                     is_active=True
-                )
+                ))
             )
         ).order_by('id')
 
@@ -107,7 +111,7 @@ class ProductViewSet(viewsets.ModelViewSet):
             self.request.user.is_authenticated
             and self.request.user.is_staff
         ):
-            queryset = queryset.filter(is_active=True)
+            queryset = queryset.filter(is_active=True, organization__is_active=True)
 
         organization_id = self.request.query_params.get(
             'organization'
@@ -130,4 +134,4 @@ class ProductViewSet(viewsets.ModelViewSet):
                 | Q(organization__name__icontains=word)
             )
 
-        return queryset
+        return rank_offers(queryset)

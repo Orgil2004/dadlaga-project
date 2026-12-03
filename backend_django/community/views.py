@@ -75,7 +75,7 @@ class IsOwnerOrReadOnly(BasePermission):
 
 
 def visible_listings(user):
-    return Listing.objects.filter(Q(is_active=True) | Q(owner_id=user.pk)).select_related('owner', 'category')
+    return Listing.objects.filter((Q(is_active=True) & (Q(organization__isnull=True) | Q(organization__is_active=True))) | Q(owner_id=user.pk)).select_related('owner', 'category', 'organization', 'image')
 
 
 def conversations_for(user):
@@ -93,7 +93,26 @@ class ListingViewSet(viewsets.ModelViewSet):
         return visible_listings(self.request.user)
 
     def perform_create(self, serializer):
-        serializer.save(owner=self.request.user)
+        profile = getattr(self.request.user, 'profile', None)
+        organization = profile.organization if profile and profile.organization_id and profile.organization.is_active else None
+        serializer.save(owner=self.request.user, organization=organization)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def seller_store(request, user_id):
+    user = get_object_or_404(get_user_model(), pk=user_id, is_active=True)
+    ads = visible_listings(user).filter(owner=user, is_active=True).filter(Q(organization__isnull=True) | Q(organization__is_active=True))
+    profile = getattr(user, 'profile', None)
+    organization = profile.organization if profile and profile.organization_id and profile.organization.is_active else None
+    if not ads.exists() and not organization and request.user.pk != user.pk:
+        from django.http import Http404
+        raise Http404
+    return Response({'id': user.pk, 'name': user.first_name or 'Худалдагч',
+                     'organization': organization.pk if organization else None,
+                     'organization_name': organization.name if organization else '',
+                     'organization_address': organization.address if organization else '',
+                     'listings': ListingSerializer(ads, many=True, context={'request': request}).data})
 
 
 class SavedView(APIView):

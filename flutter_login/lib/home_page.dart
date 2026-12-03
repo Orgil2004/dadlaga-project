@@ -2,9 +2,16 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'user/listing_detail_page.dart';
+import 'user/seller_store_page.dart';
+
 import 'api_client.dart';
 
 import 'user/create_listing_page.dart';
+import 'user/directory_page.dart';
+import 'user/marketplace_api.dart';
+import 'user/business_page.dart';
+import 'user/orders_page.dart';
 import 'user/feed_page.dart';
 import 'user/map_page.dart';
 import 'user/messages_page.dart';
@@ -15,9 +22,15 @@ import 'user/workspace.dart';
 import 'user_data.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.workspace, this.repository});
+  const HomePage({
+    super.key,
+    this.workspace,
+    this.repository,
+    this.initialPage = 0,
+  });
   final UserWorkspace? workspace;
   final StoreRepository? repository;
+  final int initialPage;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -31,6 +44,8 @@ class _HomePageState extends State<HomePage> {
     'Зар нэмэх',
     'Мессеж',
     'Профайл',
+    'Захиалга',
+    'Миний байгууллага',
   ];
   static const icons = [
     Icons.home_outlined,
@@ -39,6 +54,8 @@ class _HomePageState extends State<HomePage> {
     Icons.add_circle_outline,
     Icons.chat_bubble_outline,
     Icons.person_outline,
+    Icons.receipt_long_outlined,
+    Icons.storefront_outlined,
   ];
   late final UserWorkspace workspace;
   late final StoreRepository repository;
@@ -49,10 +66,19 @@ class _HomePageState extends State<HomePage> {
   final visited = <int>{0};
   Timer? syncTimer;
   bool loggingOut = false;
+  int directoryVersion = 0;
+  bool providerOrders = false;
+
+  void openOrders({bool provider = false}) {
+    setState(() => providerOrders = provider);
+    navigate(6);
+  }
 
   @override
   void initState() {
     super.initState();
+    selected = widget.initialPage;
+    visited.add(selected);
     workspace = widget.workspace ?? UserWorkspace(account: UserData.email);
     repository = widget.repository ?? StoreRepository();
     workspace.addListener(refresh);
@@ -119,98 +145,40 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void openListing(Listing ad) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) => ListenableBuilder(
-        listenable: workspace,
-        builder: (context, _) => SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(categoryIcon(ad.category), size: 52, color: Colors.indigo),
-                const SizedBox(height: 16),
-                Text(
-                  ad.title,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  ad.priceLabel,
-                  style: const TextStyle(
-                    fontSize: 25,
-                    color: Colors.indigo,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text('${ad.category} · ${ad.owner}'),
-                const SizedBox(height: 8),
-                Text(ad.address),
-                const SizedBox(height: 16),
-                Text(ad.description),
-                const SizedBox(height: 24),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => workspace.toggleSaved(ad),
-                      icon: Icon(
-                        workspace.savedIds.contains(ad.id)
-                            ? Icons.bookmark
-                            : Icons.bookmark_border,
-                      ),
-                      label: Text(
-                        workspace.savedIds.contains(ad.id)
-                            ? 'Хадгалсан'
-                            : 'Хадгалах',
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.pop(sheetContext);
-                        setState(() => mapFocus = ad);
-                        navigate(1);
-                      },
-                      icon: const Icon(Icons.map_outlined),
-                      label: const Text('Газрын зурагт харах'),
-                    ),
-                    if (!ad.isMine)
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          final id = await workspace.startChat(ad);
-                          if (!mounted || !sheetContext.mounted || id == null) {
-                            return;
-                          }
-                          Navigator.pop(sheetContext);
-                          setState(() => chatFocus = id);
-                          navigate(4);
-                        },
-                        icon: const Icon(Icons.chat_outlined),
-                        label: const Text('Мессеж бичих'),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
+  void openListing(Listing ad) => Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => ListingDetailPage(
+        listing: ad,
+        repository: repository,
+        workspace: workspace,
+        onMap: () {
+          final homeRoute = ModalRoute.of(context);
+          if (homeRoute != null)
+            Navigator.of(context).popUntil((route) => route == homeRoute);
+          setState(() => mapFocus = ad);
+          navigate(1);
+        },
+        onMessage: (id) {
+          final homeRoute = ModalRoute.of(context);
+          if (homeRoute != null)
+            Navigator.of(context).popUntil((route) => route == homeRoute);
+          setState(() => chatFocus = id);
+          navigate(4);
+        },
       ),
-    );
-  }
+    ),
+  );
 
   Widget page(int index) => switch (index) {
-    0 => FeedPage(
+    0 => DirectoryPage(
+      key: ValueKey('directory-$directoryVersion'),
       workspace: workspace,
       onOpen: openListing,
       onMap: () => navigate(1),
       repository: repository,
+      onOrders: () => openOrders(),
+      onBusiness: () => navigate(7),
     ),
     1 => UserMapPage(
       workspace: workspace,
@@ -219,12 +187,45 @@ class _HomePageState extends State<HomePage> {
       repository: repository,
     ),
     2 => SavedPage(workspace: workspace, onOpen: openListing),
-    3 => CreateListingPage(workspace: workspace, onCreated: () => navigate(0)),
+    3 => CreateListingPage(
+      workspace: workspace,
+      onBusiness: () => navigate(7),
+      onCreated: () {
+        setState(() => directoryVersion++);
+        navigate(0);
+      },
+    ),
     4 => MessagesPage(workspace: workspace, conversationId: chatFocus),
-    _ => ProfilePage(
+    5 => ProfilePage(
       workspace: workspace,
       onLogout: logout,
       onOpen: openListing,
+      onOrders: () => openOrders(),
+      onBusiness: () => navigate(7),
+      onStore: workspace.api.userId == null
+          ? null
+          : () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => SellerStorePage(
+                  sellerId: workspace.api.userId!,
+                  workspace: workspace,
+                  repository: repository,
+                  onOpen: openListing,
+                ),
+              ),
+            ),
+    ),
+    6 => OrdersPage(
+      key: ValueKey(providerOrders),
+      initialProvider: providerOrders,
+      api: MarketplaceApi(client: workspace.api),
+    ),
+    _ => BusinessPage(
+      repository: repository,
+      api: MarketplaceApi(client: workspace.api),
+      onOrders: () => openOrders(provider: true),
+      onChanged: () => setState(() => directoryVersion++),
     ),
   };
 
@@ -267,15 +268,41 @@ class _HomePageState extends State<HomePage> {
               onPressed: () async {
                 await workspace.load();
                 await loadCategories();
+                if (mounted) setState(() => directoryVersion++);
               },
               icon: const Icon(Icons.refresh),
             ),
             if (wide)
               Center(child: Text('Хэрэглэгчийн хэсэг · ${workspace.name}')),
             IconButton(
-              tooltip: 'Гарах',
-              onPressed: logout,
-              icon: const Icon(Icons.logout),
+              tooltip: 'Миний захиалга',
+              onPressed: () => openOrders(),
+              icon: const Icon(Icons.receipt_long_outlined),
+            ),
+            PopupMenuButton<int>(
+              tooltip: 'Илүү',
+              onSelected: (value) {
+                if (value == -1) {
+                  logout();
+                } else if (value == 6) {
+                  openOrders();
+                } else {
+                  navigate(value);
+                }
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 6, child: Text('Миний захиалга')),
+                PopupMenuItem(
+                  value: 7,
+                  child: Text(
+                    workspace.api.organizationId == null
+                        ? 'Байгууллага бүртгүүлэх'
+                        : 'Миний байгууллага',
+                  ),
+                ),
+                const PopupMenuItem(value: 5, child: Text('Миний профайл')),
+                const PopupMenuItem(value: -1, child: Text('Гарах')),
+              ],
             ),
             const SizedBox(width: 8),
           ],
@@ -349,12 +376,12 @@ class _HomePageState extends State<HomePage> {
         bottomNavigationBar: wide
             ? null
             : NavigationBar(
-                selectedIndex: selected,
+                selectedIndex: selected < 6 ? selected : 5,
                 onDestinationSelected: navigate,
                 labelBehavior:
                     NavigationDestinationLabelBehavior.onlyShowSelected,
                 destinations: [
-                  for (var i = 0; i < labels.length; i++)
+                  for (var i = 0; i < 6; i++)
                     NavigationDestination(
                       icon: Icon(icons[i]),
                       label: labels[i],

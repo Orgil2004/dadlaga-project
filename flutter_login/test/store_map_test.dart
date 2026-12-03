@@ -174,7 +174,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(result);
       await tester.pumpAndSettle();
-      expect(find.text('Дэлгүүрийн бараанууд'), findsOneWidget);
+      expect(find.text('Бараа, үйлчилгээ'), findsOneWidget);
       expect(find.text('Хүрэм'), findsOneWidget);
       updated = true;
       await tester.tap(find.byTooltip('Барааг шинэчлэх'));

@@ -1,6 +1,8 @@
 param(
     [int]$BackendPort = 8001,
-    [int]$WebPort = 5173
+    [int]$WebPort = 5173,
+    [ValidateSet('chrome', 'web-server')]
+    [string]$Device = 'chrome'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -38,7 +40,7 @@ try {
     Set-Location -LiteralPath $frontendDirectory
     Write-Host "API: http://127.0.0.1:$BackendPort/api/"
     Write-Host "Web: http://localhost:$WebPort (Sign Up to create an account)"
-    & $flutterCommand run -d chrome --web-port $WebPort "--dart-define=MAP_API_BASE_URL=http://127.0.0.1:$BackendPort/api/"
+    & $flutterCommand run -d $Device --web-port $WebPort "--dart-define=MAP_API_BASE_URL=http://127.0.0.1:$BackendPort/api/"
 }
 finally {
     Pop-Location

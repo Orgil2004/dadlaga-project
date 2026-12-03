@@ -22,6 +22,8 @@ dependencies:
   shared_preferences: ^2.5.6
   geolocator: ^14.1.2
   http: ^1.6.0
+  url_launcher: ^6.3.3
+  image_picker: ^1.2.4
 
 
 
@@ -38,4 +40,5 @@ flutter:
     - assets/images/background1.jpg
     - assets/images/background2.jpg
     - assets/images/background3.jpg
+    - assets/images/active-sport-training-pants.png
 
